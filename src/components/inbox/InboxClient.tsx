@@ -8,7 +8,8 @@ import { ReplyBox } from "./ReplyBox";
 import { ApplicantInfoPanel, type Care360Options } from "./ApplicantInfoPanel";
 import { WindowExpiryBanner } from "./WindowExpiryBanner";
 import { SubmitApplicantButton, type ApplicantProfileLite } from "./SubmitApplicantButton";
-import { Search, MessageSquare, Bot, Clock } from "lucide-react";
+import { Search, MessageSquare, Bot, Clock, UserRound } from "lucide-react";
+import { Avatar, EmptyState } from "@/components/admin/ui";
 
 interface Message {
   id: string;
@@ -237,38 +238,35 @@ export function InboxClient({
   const windowExpired = selected ? isWindowExpired(selected.lastClientMessageAt) : false;
 
   return (
-    <div style={{ display: "flex", height: "100vh", overflow: "hidden" }}>
-      {/* LEFT: Conversation List (280px) */}
-      <div style={{
-        width: 280, borderRight: "1px solid var(--border-light)",
-        background: "var(--bg-card)", display: "flex", flexDirection: "column",
-        flexShrink: 0,
-      }}>
-        <div style={{ padding: "16px 12px 8px", borderBottom: "1px solid var(--border-light)" }}>
-          <div style={{ fontSize: 16, fontWeight: 700, color: "var(--text-primary)", marginBottom: 10 }}>
-            Inbox
+    <div className="inbox">
+      {/* LEFT: Conversation list */}
+      <div className="inbox-list">
+        <div className="inbox-list-header">
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
+            <h1 style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-0.03em" }}>
+              Inbox
+              <span className="count-chip tabular">{conversations.length}</span>
+            </h1>
           </div>
-          <div style={{ position: "relative" }}>
-            <Search size={14} style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)" }} />
+          <div className="search-field">
+            <Search size={16} />
             <input
+              className="input"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search conversations..."
-              style={{
-                width: "100%", padding: "7px 10px 7px 30px",
-                borderRadius: 8, border: "1px solid var(--border-light)",
-                fontSize: 13, color: "var(--text-primary)", background: "var(--bg)",
-                outline: "none", boxSizing: "border-box",
-              }}
+              placeholder="Search name or number…"
+              aria-label="Search conversations"
             />
           </div>
         </div>
 
         <div style={{ flex: 1, overflowY: "auto" }}>
           {filtered.length === 0 && (
-            <div style={{ padding: 24, textAlign: "center", color: "var(--text-muted)", fontSize: 13 }}>
-              No conversations yet
-            </div>
+            <EmptyState
+              icon={<MessageSquare size={28} />}
+              title={search ? "No matches" : "No conversations yet"}
+              text={search ? "Try a different name or number." : "Chats assigned to you will appear here."}
+            />
           )}
           {filtered.map((conv) => {
             const isActive = conv.id === selectedId;
@@ -277,105 +275,113 @@ export function InboxClient({
               <button
                 key={conv.id}
                 onClick={() => setSelectedId(conv.id)}
-                style={{
-                  width: "100%", textAlign: "left", padding: "12px 14px",
-                  borderBottom: "1px solid var(--border-light)",
-                  background: isActive ? "var(--primary-50)" : "transparent",
-                  cursor: "pointer", display: "block",
-                } as React.CSSProperties}
+                className={`inbox-item${isActive ? " is-active" : ""}`}
               >
-                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 3 }}>
-                  <span style={{ fontSize: 13, fontWeight: 600, color: isActive ? "var(--primary)" : "var(--text-primary)" }}>
-                    {conv.clientName || `+${conv.clientWaNumber}`}
-                  </span>
-                  <span suppressHydrationWarning style={{ fontSize: 11, color: "var(--text-muted)" }}>
-                    {timeAgo(conv.updatedAt)}
-                  </span>
-                </div>
-                {lastMsg && (
-                  <div style={{ fontSize: 12, color: "var(--text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {lastMsg.senderType === "AI_BOT" ? "🤖 " : ""}{lastMsg.content}
-                  </div>
-                )}
-                {conv.aiEnabled && (
-                  <div style={{ display: "flex", marginTop: 5 }}>
-                    <span style={{ fontSize: 10, padding: "1px 6px", borderRadius: 99, background: "var(--primary-50)", color: "var(--primary)", fontWeight: 600 }}>
-                      AI
+                <Avatar name={conv.clientName} seed={conv.clientWaNumber} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+                    <span
+                      className="text-truncate"
+                      style={{ fontSize: 14, fontWeight: 700, color: isActive ? "var(--primary)" : "var(--text-primary)" }}
+                    >
+                      {conv.clientName || `+${conv.clientWaNumber}`}
+                    </span>
+                    <span suppressHydrationWarning className="tabular" style={{ fontSize: 11.5, color: "var(--text-muted)", flexShrink: 0 }}>
+                      {timeAgo(conv.updatedAt)}
                     </span>
                   </div>
-                )}
+                  {lastMsg && (
+                    <div className="text-truncate" style={{ fontSize: 12.5, color: "var(--text-secondary)", marginTop: 3 }}>
+                      {lastMsg.senderType === "AI_BOT" && <span style={{ color: "var(--text-muted)" }}>Bot: </span>}
+                      {lastMsg.content}
+                    </div>
+                  )}
+                  <div style={{ display: "flex", gap: 6, marginTop: 7 }}>
+                    <span className={`ai-chip ${conv.aiEnabled ? "is-on" : "is-off"}`} style={{ padding: "2px 8px", fontSize: 11 }}>
+                      <Bot size={11} /> {conv.aiEnabled ? "AI" : "Manual"}
+                    </span>
+                    {conv.needsHumanAt && (
+                      <span className="pill pill-takeover" style={{ padding: "2px 8px", fontSize: 11 }}>
+                        <UserRound size={11} /> Needs you
+                      </span>
+                    )}
+                  </div>
+                </div>
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* CENTER: Chat Window */}
+      {/* CENTER: Chat */}
       {!selected ? (
-        <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--text-muted)" }}>
-          <div style={{ textAlign: "center" }}>
-            <MessageSquare size={40} style={{ opacity: 0.2, marginBottom: 12 }} />
-            <div style={{ fontSize: 14 }}>Select a conversation to start chatting</div>
-          </div>
+        <div className="chat-pane" style={{ alignItems: "center", justifyContent: "center", background: "var(--bg)" }}>
+          <EmptyState
+            icon={<MessageSquare size={30} />}
+            title="Pick a conversation"
+            text="Select an applicant on the left to read and reply."
+          />
         </div>
       ) : (
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-          {/* Chat header */}
-          <div style={{
-            padding: "14px 20px", borderBottom: "1px solid var(--border-light)",
-            background: "var(--bg-card)", display: "flex", alignItems: "center", justifyContent: "space-between",
-          }}>
-            <div>
-              <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)" }}>
-                {selected.clientName || `+${selected.clientWaNumber}`}
-              </div>
-              <div style={{ fontSize: 12, color: "var(--text-muted)", display: "flex", alignItems: "center", gap: 5, marginTop: 2 }}>
-                {selected.aiEnabled ? (
-                  <><Bot size={11} /> AI is handling</>
-                ) : (
-                  <><Clock size={11} /> Manual mode</>
-                )}
+        <div className="chat-pane">
+          <div className="chat-header">
+            <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+              <Avatar name={selected.clientName} seed={selected.clientWaNumber} />
+              <div style={{ minWidth: 0 }}>
+                <div className="text-truncate" style={{ fontSize: 16, fontWeight: 800, letterSpacing: "-0.02em" }}>
+                  {selected.clientName || `+${selected.clientWaNumber}`}
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 3 }}>
+                  <span className="tabular" style={{ fontSize: 12.5, color: "var(--text-muted)" }}>
+                    +{selected.clientWaNumber}
+                  </span>
+                  <span className={`pill ${selected.aiEnabled ? "pill-assigned" : "pill-closed"}`} style={{ padding: "2px 8px", fontSize: 11 }}>
+                    {selected.aiEnabled ? <Bot size={11} /> : <Clock size={11} />}
+                    {selected.aiEnabled ? "AI is handling" : "Manual mode"}
+                  </span>
+                </div>
               </div>
             </div>
 
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <SubmitApplicantButton
-                conversationId={selected.id}
-                profile={profile}
-                onSubmitted={(care360ApplicantId) =>
-                  setProfile((prev) =>
-                    prev
-                      ? {
-                          ...prev,
-                          care360ApplicantId,
-                          care360SubmittedAt: new Date().toISOString(),
-                          lastSubmitError: null,
-                        }
-                      : prev
-                  )
-                }
-              />
-            </div>
+            <SubmitApplicantButton
+              conversationId={selected.id}
+              profile={profile}
+              onSubmitted={(care360ApplicantId) =>
+                setProfile((prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        care360ApplicantId,
+                        care360SubmittedAt: new Date().toISOString(),
+                        lastSubmitError: null,
+                      }
+                    : prev
+                )
+              }
+            />
           </div>
 
-          {/* Window expiry banner */}
           <WindowExpiryBanner lastClientMessageAt={selected.lastClientMessageAt ?? null} />
 
-          {/* Messages */}
-          <div style={{ flex: 1, overflowY: "auto", padding: "16px 20px", display: "flex", flexDirection: "column", gap: 4 }}>
+          <div className="chat-scroll">
             {loadingMessages ? (
-              <div style={{ textAlign: "center", color: "var(--text-muted)", padding: 24 }}>Loading...</div>
-            ) : messages.length === 0 ? (
-              <div style={{ textAlign: "center", color: "var(--text-muted)", padding: 24, fontSize: 13 }}>
-                No messages yet
+              <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                {[220, 300, 180, 260].map((w, i) => (
+                  <span
+                    key={i}
+                    className="skeleton"
+                    style={{ width: w, height: 44, borderRadius: 16, alignSelf: i % 2 ? "flex-end" : "flex-start" }}
+                  />
+                ))}
               </div>
+            ) : messages.length === 0 ? (
+              <EmptyState icon={<MessageSquare size={28} />} title="No messages yet" />
             ) : (
               messages.map((msg) => <MessageBubble key={msg.id} message={msg} />)
             )}
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Reply box */}
           <ReplyBox
             conversationId={selected.id}
             clientWaNumber={selected.clientWaNumber}
@@ -387,7 +393,7 @@ export function InboxClient({
         </div>
       )}
 
-      {/* RIGHT: Applicant Info Panel */}
+      {/* RIGHT: Applicant panel */}
       {selected && (
         <ApplicantInfoPanel
           conversation={selected}

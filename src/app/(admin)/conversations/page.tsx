@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import { Search, Bot, RefreshCw } from "lucide-react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { Search, Bot, RefreshCw, MessageSquare, UserCheck, UserRound } from "lucide-react";
+import { Avatar, EmptyState, PageHeader, StatusPill, formatPhone, timeAgo } from "@/components/admin/ui";
 
 interface Conversation {
   id: string;
@@ -12,205 +13,279 @@ interface Conversation {
   needsHumanAt?: string | null;
   updatedAt: string;
   assignedTo?: { id: string; name: string } | null;
+  care360AssigneeId?: string | null;
+  care360AssigneeName?: string | null;
   messages?: { content: string; senderType: string; createdAt: string }[];
 }
 
-interface SalesPerson {
+interface Care360User {
   id: string;
   name: string;
-  isActive: boolean;
+  managerName: string | null;
 }
 
-const STATUS_OPTIONS = ["", "ACTIVE", "ASSIGNED", "HUMAN_TAKEOVER", "UNASSIGNED_QUEUE", "CLOSED"];
-const STATUS_COLORS: Record<string, { bg: string; color: string }> = {
-  ACTIVE: { bg: "#e8f8f6", color: "#1d7a70" },
-  ASSIGNED: { bg: "#dbeafe", color: "#1e40af" },
-  HUMAN_TAKEOVER: { bg: "#fef3c7", color: "#92400e" },
-  UNASSIGNED_QUEUE: { bg: "#fee2e2", color: "#991b1b" },
-  CLOSED: { bg: "#f1f5f9", color: "#475569" },
+const STATUS_FILTERS = [
+  { value: "", label: "All" },
+  { value: "ACTIVE", label: "Active" },
+  { value: "ASSIGNED", label: "Assigned" },
+  { value: "HUMAN_TAKEOVER", label: "Human takeover" },
+  { value: "UNASSIGNED_QUEUE", label: "In queue" },
+  { value: "CLOSED", label: "Closed" },
+];
+
+const SENDER_LABEL: Record<string, string> = {
+  CLIENT: "",
+  AI_BOT: "Bot: ",
+  SALES_PERSON: "Agent: ",
+  SYSTEM: "System: ",
 };
-function timeAgo(d: string) {
-  const diff = Date.now() - new Date(d).getTime();
-  const m = Math.floor(diff / 60000);
-  if (m < 1) return "now";
-  if (m < 60) return `${m}m`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h`;
-  return `${Math.floor(h / 24)}d`;
+
+function SkeletonRows() {
+  return (
+    <>
+      {Array.from({ length: 5 }).map((_, i) => (
+        <tr key={i}>
+          <td>
+            <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+              <span className="skeleton" style={{ width: 40, height: 40, borderRadius: 12 }} />
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                <span className="skeleton" style={{ width: 140, height: 12 }} />
+                <span className="skeleton" style={{ width: 100, height: 10 }} />
+              </div>
+            </div>
+          </td>
+          <td><span className="skeleton" style={{ width: 80, height: 22, borderRadius: 99 }} /></td>
+          <td className="hide-sm"><span className="skeleton" style={{ width: 56, height: 22, borderRadius: 99 }} /></td>
+          <td className="hide-sm"><span className="skeleton" style={{ width: 60, height: 12 }} /></td>
+          <td><span className="skeleton" style={{ width: 150, height: 32, borderRadius: 10 }} /></td>
+        </tr>
+      ))}
+    </>
+  );
 }
 
 export default function ConversationsPage() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
-  const [salesPersons, setSalesPersons] = useState<SalesPerson[]>([]);
+  const [care360Users, setCare360Users] = useState<Care360User[]>([]);
+  const [usersError, setUsersError] = useState<string | null>(null);
   const [assigning, setAssigning] = useState<string | null>(null);
+  const hasLoaded = useRef(false);
+
+  // Debounce so we don't hit the API on every keystroke.
+  useEffect(() => {
+    const id = setTimeout(() => setDebouncedSearch(search.trim()), 250);
+    return () => clearTimeout(id);
+  }, [search]);
 
   const load = useCallback(async () => {
-    setLoading(true);
+    if (hasLoaded.current) setRefreshing(true);
+    else setLoading(true);
     const params = new URLSearchParams();
-    if (search) params.set("search", search);
+    if (debouncedSearch) params.set("search", debouncedSearch);
     if (statusFilter) params.set("status", statusFilter);
-    const res = await fetch(`/api/admin/conversations?${params}`);
-    if (res.ok) {
-      const data = await res.json();
-      setConversations(data.conversations);
-      setTotal(data.total);
+    try {
+      const res = await fetch(`/api/admin/conversations?${params}`);
+      if (res.ok) {
+        const data = await res.json();
+        setConversations(data.conversations);
+        setTotal(data.total);
+      }
+    } finally {
+      hasLoaded.current = true;
+      setLoading(false);
+      setRefreshing(false);
     }
-    setLoading(false);
-  }, [search, statusFilter]);
+  }, [debouncedSearch, statusFilter]);
 
   useEffect(() => { load(); }, [load]);
 
   useEffect(() => {
-    fetch("/api/admin/users").then(r => r.json()).then(users => {
-      setSalesPersons(users);
-    });
+    fetch("/api/admin/care360/users")
+      .then(async r => {
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error || "Could not load Care360 users");
+        setCare360Users(data.users);
+      })
+      .catch(err => setUsersError(err.message));
   }, []);
 
-  async function assign(conversationId: string, assignedToId: string) {
+  async function assign(conversationId: string, care360UserId: string | null) {
     setAssigning(conversationId);
-    await fetch(`/api/conversations/${conversationId}/assign`, {
+    const res = await fetch(`/api/conversations/${conversationId}/care360-assignee`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ assignedToId }),
+      body: JSON.stringify({ care360UserId }),
     });
+    if (res.ok) {
+      const { assignee } = await res.json();
+      setConversations(prev => prev.map(c => c.id === conversationId
+        ? { ...c, care360AssigneeId: assignee?.id ?? null, care360AssigneeName: assignee?.name ?? null }
+        : c));
+    }
     setAssigning(null);
-    load();
   }
+
+  const isFiltered = !!debouncedSearch || !!statusFilter;
 
   return (
     <div>
-      <div style={{ marginBottom: 24 }}>
-        <h1 style={{ fontSize: 24, fontWeight: 700, letterSpacing: "-0.5px" }}>All Conversations</h1>
-        <p style={{ color: "var(--text-secondary)", fontSize: 14, marginTop: 4 }}>
-          {total} total conversations
-        </p>
-      </div>
+      <PageHeader
+        eyebrow={<><MessageSquare size={13} /> Inbox</>}
+        title="All Conversations"
+        count={total}
+        subtitle="Every WhatsApp applicant conversation, with live status and ownership."
+        actions={
+          <button className="btn btn-outline" onClick={load} disabled={refreshing || loading}>
+            <RefreshCw
+              size={15}
+              style={{ animation: refreshing ? "spin 0.8s linear infinite" : undefined }}
+            />
+            Refresh
+          </button>
+        }
+      />
 
-      {/* Filters */}
-      <div style={{ display: "flex", gap: 12, marginBottom: 20 }}>
-        <div style={{ position: "relative", flex: 1, maxWidth: 320 }}>
-          <Search size={14} style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)" }} />
-          <input
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder="Search by name or number..."
-            style={{
-              width: "100%", padding: "8px 10px 8px 32px",
-              border: "1px solid var(--border-light)", borderRadius: 8,
-              fontSize: 13, color: "var(--text-primary)", background: "var(--bg-card)",
-              outline: "none", boxSizing: "border-box",
-            }}
-          />
+      <div className="card animate-fade-in" style={{ padding: 0, overflow: "hidden", animationDelay: "0.05s" }}>
+        {/* Toolbar */}
+        <div className="toolbar" style={{ borderBottom: "1px solid var(--border-light)" }}>
+          <div className="search-field" style={{ maxWidth: 360 }}>
+            <Search size={16} />
+            <input
+              className="input"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder="Search by name or number…"
+              aria-label="Search conversations"
+            />
+          </div>
+          <div className="segmented" role="tablist" aria-label="Filter by status">
+            {STATUS_FILTERS.map(f => (
+              <button
+                key={f.value}
+                role="tab"
+                aria-selected={statusFilter === f.value}
+                className={`segmented-item${statusFilter === f.value ? " is-active" : ""}`}
+                onClick={() => setStatusFilter(f.value)}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
         </div>
-        <select
-          value={statusFilter}
-          onChange={e => setStatusFilter(e.target.value)}
-          style={{
-            padding: "8px 12px", border: "1px solid var(--border-light)",
-            borderRadius: 8, fontSize: 13, color: "var(--text-primary)",
-            background: "var(--bg-card)", outline: "none", cursor: "pointer",
-          }}
-        >
-          {STATUS_OPTIONS.map(s => (
-            <option key={s} value={s}>{s || "All Statuses"}</option>
-          ))}
-        </select>
-        <button
-          onClick={load}
-          style={{
-            display: "flex", alignItems: "center", gap: 6, padding: "8px 14px",
-            borderRadius: 8, fontSize: 13, fontWeight: 500,
-            border: "1px solid var(--border-light)", background: "var(--bg-card)",
-            color: "var(--text-secondary)", cursor: "pointer",
-          }}
-        >
-          <RefreshCw size={14} />
-          Refresh
-        </button>
-      </div>
 
-      {/* Table */}
-      <div className="card" style={{ overflow: "hidden", padding: 0 }}>
+        {/* Table */}
         <div style={{ overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+          <table className="data-table">
             <thead>
-              <tr style={{ borderBottom: "1px solid var(--border-light)", background: "var(--bg)" }}>
-                {["Client", "Status", "AI", "Last Activity", "Actions"].map(h => (
-                  <th key={h} style={{
-                    padding: "10px 16px", textAlign: "left", fontWeight: 600,
-                    color: "white", fontSize: 11, textTransform: "uppercase", letterSpacing: "0.5px",
-                    whiteSpace: "nowrap",
-                  }}>{h}</th>
-                ))}
+              <tr>
+                <th>Applicant</th>
+                <th>Status</th>
+                <th className="hide-sm">AI</th>
+                <th className="hide-sm">Last activity</th>
+                <th>Owner</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody style={{ opacity: refreshing ? 0.6 : 1, transition: "opacity 0.2s ease" }}>
               {loading ? (
-                <tr>
-                  <td colSpan={5} style={{ padding: 32, textAlign: "center", color: "var(--text-muted)" }}>
-                    Loading...
-                  </td>
-                </tr>
+                <SkeletonRows />
               ) : conversations.length === 0 ? (
                 <tr>
-                  <td colSpan={5} style={{ padding: 32, textAlign: "center", color: "var(--text-muted)" }}>
-                    No conversations found
+                  <td colSpan={5} style={{ background: "transparent" }}>
+                    <EmptyState
+                      icon={<MessageSquare size={30} />}
+                      title={isFiltered ? "No matching conversations" : "No conversations yet"}
+                      text={
+                        isFiltered
+                          ? "Try a different search or status filter."
+                          : "When applicants message your WhatsApp number, they'll appear here."
+                      }
+                    />
                   </td>
                 </tr>
-              ) : conversations.map(conv => {
-                const sc = STATUS_COLORS[conv.status] || { bg: "#f1f5f9", color: "#475569" };
+              ) : conversations.map((conv, i) => {
+                const last = conv.messages?.[0];
                 return (
-                  <tr key={conv.id} style={{ borderBottom: "1px solid var(--border-light)" }}>
-                    <td style={{ padding: "12px 16px" }}>
-                      <div style={{ fontWeight: 600, color: "var(--text-primary)" }}>
-                        {conv.clientName || "Unknown"}
-                      </div>
-                      <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 1 }}>
-                        +{conv.clientWaNumber}
+                  <tr key={conv.id} style={{ animationDelay: `${Math.min(i, 10) * 0.03}s` }}>
+                    <td style={{ minWidth: 260 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                        <Avatar name={conv.clientName} seed={conv.clientWaNumber} />
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                            <span style={{ fontWeight: 700, color: "var(--text-primary)" }}>
+                              {conv.clientName || "Unknown applicant"}
+                            </span>
+                            {conv.needsHumanAt && (
+                              <span
+                                title="Needs a human"
+                                style={{ display: "inline-flex", color: "#d97706" }}
+                              >
+                                <UserRound size={14} />
+                              </span>
+                            )}
+                          </div>
+                          <div className="tabular" style={{ fontSize: 12.5, color: "var(--text-muted)", marginTop: 1 }}>
+                            {formatPhone(conv.clientWaNumber)}
+                          </div>
+                          {last && (
+                            <div
+                              className="text-truncate"
+                              style={{ fontSize: 12.5, color: "var(--text-secondary)", marginTop: 4, maxWidth: 320 }}
+                            >
+                              <span style={{ color: "var(--text-muted)" }}>{SENDER_LABEL[last.senderType] ?? ""}</span>
+                              {last.content}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </td>
-                    <td style={{ padding: "12px 16px" }}>
-                      <span style={{
-                        padding: "2px 8px", borderRadius: 99, fontSize: 11, fontWeight: 600,
-                        background: sc.bg, color: sc.color,
-                      }}>
-                        {conv.status.replace("_", " ")}
+                    <td><StatusPill status={conv.status} /></td>
+                    <td className="hide-sm">
+                      <span className={`ai-chip ${conv.aiEnabled ? "is-on" : "is-off"}`}>
+                        <Bot size={13} /> {conv.aiEnabled ? "On" : "Off"}
                       </span>
                     </td>
-                    <td style={{ padding: "12px 16px" }}>
-                      {conv.aiEnabled ? (
-                        <span style={{ display: "flex", alignItems: "center", gap: 4, color: "var(--primary)", fontSize: 12, fontWeight: 600 }}>
-                          <Bot size={13} /> On
-                        </span>
-                      ) : (
-                        <span style={{ color: "var(--text-muted)", fontSize: 12 }}>Off</span>
-                      )}
-                    </td>
-                    <td style={{ padding: "12px 16px", color: "var(--text-muted)", whiteSpace: "nowrap" }}>
+                    <td className="hide-sm tabular" style={{ color: "var(--text-secondary)", whiteSpace: "nowrap", fontSize: 13 }}>
                       {timeAgo(conv.updatedAt)}
                     </td>
-                    <td style={{ padding: "12px 16px" }}>
-                      <select
-                        disabled={assigning === conv.id}
-                        onChange={e => e.target.value && assign(conv.id, e.target.value)}
-                        value={conv.assignedTo?.id ?? ""}
-                        style={{
-                          padding: "5px 8px", borderRadius: 6, fontSize: 12,
-                          border: "1px solid var(--border-light)", background: "var(--bg-card)",
-                          color: "var(--text-secondary)", cursor: "pointer", outline: "none",
-                        }}
-                      >
-                        <option value="" disabled>Assign to...</option>
-                        {salesPersons.map(sp => (
-                          <option key={sp.id} value={sp.id} disabled={!sp.isActive}>
-                            {sp.name}{sp.isActive ? "" : " (Inactive)"}
+                    <td>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        {conv.care360AssigneeId ? (
+                          <Avatar size="sm" name={conv.care360AssigneeName} seed={conv.care360AssigneeId} />
+                        ) : (
+                          <span
+                            className="avatar avatar-sm"
+                            style={{ background: "var(--bg-subtle)", color: "var(--text-muted)", border: "1px dashed var(--border)", boxShadow: "none" }}
+                          >
+                            <UserCheck size={14} />
+                          </span>
+                        )}
+                        <select
+                          className="select select-sm"
+                          style={{ width: "auto", minWidth: 180, maxWidth: 220 }}
+                          disabled={assigning === conv.id || (!!usersError && !conv.care360AssigneeId)}
+                          onChange={e => assign(conv.id, e.target.value || null)}
+                          value={conv.care360AssigneeId ?? ""}
+                          aria-label={`Assign ${conv.clientName || conv.clientWaNumber}`}
+                          title={usersError ?? undefined}
+                        >
+                          <option value="">
+                            {assigning === conv.id ? "Saving…" : usersError ? "Care360 unavailable" : "Unassigned"}
                           </option>
-                        ))}
-                      </select>
+                          {/* Keep the saved owner visible even if Care360 no longer lists them. */}
+                          {conv.care360AssigneeId && !care360Users.some(u => u.id === conv.care360AssigneeId) && (
+                            <option value={conv.care360AssigneeId}>{conv.care360AssigneeName ?? "Unknown user"}</option>
+                          )}
+                          {care360Users.map(u => (
+                            <option key={u.id} value={u.id}>{u.name}</option>
+                          ))}
+                        </select>
+                      </div>
                     </td>
                   </tr>
                 );
@@ -218,6 +293,21 @@ export default function ConversationsPage() {
             </tbody>
           </table>
         </div>
+
+        {!loading && conversations.length > 0 && (
+          <div
+            style={{
+              padding: "12px 18px",
+              borderTop: "1px solid var(--border-light)",
+              fontSize: 12.5,
+              color: "var(--text-muted)",
+              background: "var(--bg-subtle)",
+            }}
+          >
+            Showing <strong className="tabular" style={{ color: "var(--text-secondary)" }}>{conversations.length}</strong> of{" "}
+            <strong className="tabular" style={{ color: "var(--text-secondary)" }}>{total}</strong> conversations
+          </div>
+        )}
       </div>
     </div>
   );

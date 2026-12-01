@@ -26,11 +26,7 @@ export function WindowExpiryBanner({ lastClientMessageAt }: { lastClientMessageA
   const mins = Math.floor((remaining % (60 * 60 * 1000)) / 60000);
 
   return (
-    <div style={{
-      display: "flex", alignItems: "center", gap: 8,
-      padding: "8px 16px", background: "#fffbeb",
-      borderBottom: "1px solid #fde68a", fontSize: 13, color: "#92400e",
-    }}>
+    <div className="callout callout-warning" style={{ borderRadius: 0, borderLeft: "none", borderRight: "none", borderTop: "none", padding: "9px 22px", alignItems: "center" }}>
       <AlertCircle size={15} />
       <span>
         Window closes in <strong>{hours}h {mins}m</strong> — reply soon or use a template

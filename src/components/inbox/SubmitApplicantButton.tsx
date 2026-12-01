@@ -63,12 +63,8 @@ export function SubmitApplicantButton({
       <button
         disabled
         title={`Care360 applicant id: ${profile!.care360ApplicantId}`}
-        style={{
-          display: "flex", alignItems: "center", gap: 6,
-          padding: "7px 12px", borderRadius: 8, fontSize: 12, fontWeight: 600,
-          background: "#e8f8f6", color: "#1d7a70",
-          border: "1px solid #b8e6df", cursor: "default",
-        }}
+        className="pill pill-active"
+        style={{ padding: "7px 12px", fontSize: 12.5, cursor: "default", fontFamily: "inherit" }}
       >
         <CheckCircle size={13} /> Submitted
       </button>
@@ -85,21 +81,14 @@ export function SubmitApplicantButton({
         onClick={handleClick}
         disabled={!ready || submitting}
         title={title}
-        style={{
-          display: "flex", alignItems: "center", gap: 6,
-          padding: "7px 12px", borderRadius: 8, fontSize: 12, fontWeight: 600,
-          background: ready ? "var(--primary)" : "var(--bg)",
-          color: ready ? "white" : "var(--text-muted)",
-          border: ready ? "none" : "1px solid var(--border-light)",
-          cursor: ready && !submitting ? "pointer" : "not-allowed",
-          opacity: submitting ? 0.7 : 1,
-        }}
+        className={`btn btn-sm ${ready ? "btn-primary" : "btn-outline"}`}
+        style={{ cursor: ready && !submitting ? "pointer" : "not-allowed", opacity: submitting ? 0.7 : 1 }}
       >
         <Send size={13} />
         {submitting ? "Submitting…" : ready ? "Submit Applicant" : `${missing.length} left`}
       </button>
       {error && (
-        <div style={{ fontSize: 10, color: "#dc2626", maxWidth: 220, lineHeight: 1.4 }}>{error}</div>
+        <div style={{ fontSize: 11.5, color: "#b91c1c", maxWidth: 240, lineHeight: 1.4 }}>{error}</div>
       )}
     </div>
   );

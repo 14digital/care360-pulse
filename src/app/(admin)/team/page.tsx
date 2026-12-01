@@ -122,7 +122,7 @@ export default function TeamPage() {
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 28 }}>
         <div>
-          <h1 style={{ fontSize: 24, fontWeight: 700, letterSpacing: "-0.5px" }}>Team Management</h1>
+          <h1 className="page-title">Team Management</h1>
           <p style={{ color: "var(--text-secondary)", fontSize: 14, marginTop: 4 }}>
             Manage your sales team members
           </p>

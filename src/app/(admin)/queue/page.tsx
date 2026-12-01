@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { InboxIcon, UserRound, UserCheck, RefreshCw } from "lucide-react";
+import { InboxIcon, UserRound, UserCheck, RefreshCw, Clock } from "lucide-react";
+import { Avatar, EmptyState, PageHeader, formatPhone, timeAgo } from "@/components/admin/ui";
 
 interface Conversation {
   id: string;
@@ -13,25 +14,16 @@ interface Conversation {
   messages?: { content: string; senderType: string }[];
 }
 
-interface SalesPerson {
+interface Care360User {
   id: string;
   name: string;
-}
-
-function timeAgo(d: string) {
-  const diff = Date.now() - new Date(d).getTime();
-  const m = Math.floor(diff / 60000);
-  if (m < 1) return "just now";
-  if (m < 60) return `${m}m ago`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
-  return `${Math.floor(h / 24)}d ago`;
 }
 
 export default function QueuePage() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
-  const [salesPersons, setSalesPersons] = useState<SalesPerson[]>([]);
+  const [care360Users, setCare360Users] = useState<Care360User[]>([]);
+  const [usersError, setUsersError] = useState<string | null>(null);
   const [assigning, setAssigning] = useState<string | null>(null);
 
   async function load() {
@@ -46,17 +38,21 @@ export default function QueuePage() {
 
   useEffect(() => {
     load();
-    fetch("/api/admin/users")
-      .then(r => r.json())
-      .then(users => setSalesPersons(users.filter((u: SalesPerson & { isActive: boolean }) => u.isActive)));
+    fetch("/api/admin/care360/users")
+      .then(async r => {
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error || "Could not load Care360 users");
+        setCare360Users(data.users);
+      })
+      .catch(err => setUsersError(err.message));
   }, []);
 
-  async function assign(conversationId: string, assignedToId: string) {
+  async function assign(conversationId: string, care360UserId: string) {
     setAssigning(conversationId);
-    const res = await fetch(`/api/conversations/${conversationId}/assign`, {
+    const res = await fetch(`/api/conversations/${conversationId}/care360-assignee`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ assignedToId }),
+      body: JSON.stringify({ care360UserId }),
     });
     if (res.ok) {
       setConversations(prev => prev.filter(c => c.id !== conversationId));
@@ -66,98 +62,107 @@ export default function QueuePage() {
 
   return (
     <div>
-      <div style={{ marginBottom: 24, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <div>
-          <h1 style={{ fontSize: 24, fontWeight: 700, letterSpacing: "-0.5px" }}>Unassigned Queue</h1>
-          <p style={{ color: "var(--text-secondary)", fontSize: 14, marginTop: 4 }}>
-            {conversations.length} conversation{conversations.length !== 1 ? "s" : ""} waiting for assignment
-          </p>
-        </div>
-        <button
-          onClick={load}
-          style={{
-            display: "flex", alignItems: "center", gap: 6, padding: "8px 14px",
-            borderRadius: 8, fontSize: 13, fontWeight: 500,
-            border: "1px solid var(--border-light)", background: "var(--bg-card)",
-            color: "var(--text-secondary)", cursor: "pointer",
-          }}
-        >
-          <RefreshCw size={14} /> Refresh
-        </button>
-      </div>
+      <PageHeader
+        eyebrow={<><InboxIcon size={13} /> Triage</>}
+        title="Unassigned Queue"
+        count={loading ? undefined : conversations.length}
+        subtitle={`${conversations.length} conversation${conversations.length !== 1 ? "s" : ""} waiting for an owner`}
+        actions={
+          <button className="btn btn-outline" onClick={load} disabled={loading}>
+            <RefreshCw size={15} style={{ animation: loading ? "spin 0.8s linear infinite" : undefined }} /> Refresh
+          </button>
+        }
+      />
 
       {loading ? (
-        <div className="card" style={{ padding: 48, textAlign: "center", color: "var(--text-muted)" }}>
-          Loading...
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))", gap: 18 }}>
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="card" style={{ padding: 22 }}>
+              <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 18 }}>
+                <span className="skeleton" style={{ width: 40, height: 40, borderRadius: 12 }} />
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <span className="skeleton" style={{ width: 140, height: 12 }} />
+                  <span className="skeleton" style={{ width: 96, height: 10 }} />
+                </div>
+              </div>
+              <span className="skeleton" style={{ width: "100%", height: 38, borderRadius: 12 }} />
+            </div>
+          ))}
         </div>
       ) : conversations.length === 0 ? (
-        <div className="card" style={{ padding: 48, textAlign: "center" }}>
-          <InboxIcon size={36} style={{ opacity: 0.2, marginBottom: 12, display: "block", margin: "0 auto 12px" }} />
-          <div style={{ color: "var(--text-muted)", fontSize: 14 }}>Queue is empty — all conversations are assigned</div>
+        <div className="card">
+          <EmptyState
+            icon={<InboxIcon size={30} />}
+            title="Queue is clear"
+            text="Every conversation has an owner. New hand-offs from the bot will land here."
+          />
         </div>
       ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))", gap: 16 }}>
+        <div className="stagger" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))", gap: 18 }}>
           {conversations.map(conv => {
+            const last = conv.messages?.[0];
             return (
-              <div key={conv.id} className="card" style={{ padding: 20 }}>
-                {/* Header */}
-                <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 12 }}>
-                  <div>
-                    <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)" }}>
-                      {conv.clientName || "Unknown"}
+              <div key={conv.id} className="card card-interactive" style={{ padding: 22, display: "flex", flexDirection: "column", gap: 14 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <Avatar name={conv.clientName} seed={conv.clientWaNumber} />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div className="text-truncate" style={{ fontSize: 15, fontWeight: 700 }}>
+                      {conv.clientName || "Unknown applicant"}
                     </div>
-                    <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>
-                      +{conv.clientWaNumber}
+                    <div className="tabular" style={{ fontSize: 12.5, color: "var(--text-muted)", marginTop: 1 }}>
+                      {formatPhone(conv.clientWaNumber)}
                     </div>
                   </div>
-                  <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
-                    <span style={{ fontSize: 11, color: "var(--text-muted)" }}>{timeAgo(conv.updatedAt)}</span>
-                  </div>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12, color: "var(--text-muted)", whiteSpace: "nowrap" }}>
+                    <Clock size={12} /> {timeAgo(conv.updatedAt)}
+                  </span>
                 </div>
 
-                {/* Needs-a-human badge */}
                 {conv.needsHumanAt && (
                   <div style={{
-                    display: "flex", alignItems: "center", gap: 5, padding: "6px 10px",
-                    background: "#fffbeb", borderRadius: 8, marginBottom: 10,
-                    border: "1px solid #fde68a",
+                    display: "flex", alignItems: "flex-start", gap: 8, padding: "9px 12px",
+                    background: "linear-gradient(135deg, #fff8e8, #fff3d6)", borderRadius: 12,
+                    border: "1px solid #fde7bb", color: "#8a4b05", fontSize: 12.5,
                   }}>
-                    <UserRound size={13} color="#d97706" />
-                    <span style={{ fontSize: 12, color: "#92400e", fontWeight: 500 }}>Needs a human</span>
-                    {conv.needsHumanReason && (
-                      <span style={{ fontSize: 12, color: "#92400e", marginLeft: 4 }}>— {conv.needsHumanReason}</span>
-                    )}
+                    <UserRound size={14} style={{ flexShrink: 0, marginTop: 1 }} />
+                    <span>
+                      <strong>Needs a human</strong>
+                      {conv.needsHumanReason && <> — {conv.needsHumanReason}</>}
+                    </span>
                   </div>
                 )}
 
-                {/* Last message */}
-                {conv.messages?.[0] && (
+                {last && (
                   <div style={{
-                    fontSize: 12, color: "var(--text-muted)", marginBottom: 12,
-                    overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+                    position: "relative", padding: "10px 12px", borderRadius: "4px 14px 14px 14px",
+                    background: "var(--bg-subtle)", border: "1px solid var(--border-light)",
+                    fontSize: 13, color: "var(--text-secondary)",
+                    display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden",
                   }}>
-                    {conv.messages[0].senderType === "CLIENT" ? "Applicant: " : "Bot: "}
-                    {conv.messages[0].content}
+                    <span style={{ fontWeight: 600, color: last.senderType === "CLIENT" ? "var(--primary)" : "var(--accent-dark)" }}>
+                      {last.senderType === "CLIENT" ? "Applicant" : "Bot"}:
+                    </span>{" "}
+                    {last.content}
                   </div>
                 )}
 
-                {/* Assign */}
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <UserCheck size={14} color="var(--text-muted)" />
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: "auto" }}>
+                  <span className="avatar avatar-sm" style={{ background: "var(--primary-50)", color: "var(--primary)", boxShadow: "none" }}>
+                    <UserCheck size={15} />
+                  </span>
                   <select
-                    disabled={assigning === conv.id}
+                    className="select select-sm"
+                    disabled={assigning === conv.id || !!usersError}
+                    title={usersError ?? undefined}
                     onChange={e => e.target.value && assign(conv.id, e.target.value)}
                     value=""
-                    style={{
-                      flex: 1, padding: "7px 10px", borderRadius: 8, fontSize: 12,
-                      border: "1px solid var(--border-light)", background: "var(--bg-card)",
-                      color: assigning === conv.id ? "var(--text-muted)" : "var(--text-primary)",
-                      cursor: "pointer", outline: "none",
-                    }}
+                    aria-label={`Assign ${conv.clientName || conv.clientWaNumber}`}
                   >
-                    <option value="">{assigning === conv.id ? "Assigning..." : "Assign to sales person..."}</option>
-                    {salesPersons.map(sp => (
-                      <option key={sp.id} value={sp.id}>{sp.name}</option>
+                    <option value="">
+                      {assigning === conv.id ? "Assigning…" : usersError ? "Care360 unavailable" : "Assign to Care360 user…"}
+                    </option>
+                    {care360Users.map(u => (
+                      <option key={u.id} value={u.id}>{u.name}</option>
                     ))}
                   </select>
                 </div>

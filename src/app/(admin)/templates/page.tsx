@@ -198,7 +198,7 @@ export default function TemplatesPage() {
 
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24 }}>
         <div>
-          <h1 style={{ fontSize: 24, fontWeight: 700, letterSpacing: "-0.5px" }}>Templates</h1>
+          <h1 className="page-title">Templates</h1>
           <p style={{ color: "var(--text-secondary)", fontSize: 14, marginTop: 4 }}>{templates.length} templates</p>
         </div>
         <button

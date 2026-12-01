@@ -1,7 +1,8 @@
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { query, queryOne } from "@/lib/db";
-import { MessageSquare, CheckCircle2, TrendingUp, BarChart2 } from "lucide-react";
+import { MessageSquare, CheckCircle2, TrendingUp, BarChart2, Send } from "lucide-react";
+import { EmptyState, PageHeader } from "@/components/admin/ui";
 
 export default async function MyStatsPage() {
   const session = await auth();
@@ -49,43 +50,57 @@ export default async function MyStatsPage() {
       : null;
   const applicationsCompleted = Number(completedRow?.count ?? 0);
 
-  return (
-    <div>
-      <div style={{ marginBottom: 28 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 700, letterSpacing: "-0.4px", display: "flex", alignItems: "center", gap: 8 }}>
-          <BarChart2 size={20} />
-          My Stats
-        </h1>
-        <p style={{ color: "var(--text-secondary)", fontSize: 13, marginTop: 4 }}>
-          Your personal performance overview
-        </p>
-      </div>
+  const completionRate = totalAssigned > 0 ? Math.round((applicationsCompleted / totalAssigned) * 100) : 0;
 
-      {/* Stat cards */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 16, marginBottom: 28 }}>
-        {[
-          { label: "Total Assigned", value: totalAssigned, icon: MessageSquare, color: "#0a56cf", bg: "#e7f0fc" },
-          { label: "Active Now", value: activeConversations, icon: TrendingUp, color: "#55c0af", bg: "#e8f8f6" },
-          { label: "Applications Completed", value: applicationsCompleted, icon: CheckCircle2, color: "#06b6d4", bg: "#cffafe" },
-          { label: "Messages Sent", value: messagesSent, icon: MessageSquare, color: "#f59e0b", bg: "#fef3c7" },
-        ].map(stat => (
-          <div key={stat.label} className="card" style={{ padding: 20 }}>
-            <div style={{
-              width: 40, height: 40, borderRadius: 10,
-              background: stat.bg, color: stat.color,
-              display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 12,
-            }}>
-              <stat.icon size={20} />
+  const stats = [
+    { label: "Total Assigned", value: totalAssigned, icon: MessageSquare, gradient: "linear-gradient(135deg, #3b7fe6, #0a56cf)", glow: "rgba(10, 86, 207, 0.14)" },
+    { label: "Active Now", value: activeConversations, icon: TrendingUp, gradient: "linear-gradient(135deg, #6fd3c3, #2f9585)", glow: "rgba(85, 192, 175, 0.2)" },
+    { label: "Applications Completed", value: applicationsCompleted, icon: CheckCircle2, gradient: "linear-gradient(135deg, #7c9cf5, #4b5fd6)", glow: "rgba(75, 95, 214, 0.16)" },
+    { label: "Messages Sent", value: messagesSent, icon: Send, gradient: "linear-gradient(135deg, #ffc966, #f59e0b)", glow: "rgba(245, 158, 11, 0.18)" },
+  ];
+
+  return (
+    <div className="sales-page">
+      <PageHeader
+        eyebrow={<><BarChart2 size={13} /> Performance</>}
+        title="My Stats"
+        subtitle="Your personal performance overview"
+      />
+
+      <div className="stagger" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 18 }}>
+        {stats.map((stat) => (
+          <div key={stat.label} className="card stat-card" style={{ ["--stat-glow" as string]: stat.glow }}>
+            <div className="stat-icon" style={{ background: stat.gradient, marginBottom: 20 }}>
+              <stat.icon size={22} />
             </div>
-            <div style={{ fontSize: 28, fontWeight: 700, color: "var(--text-primary)", lineHeight: 1 }}>{stat.value}</div>
-            <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 5, fontWeight: 500 }}>{stat.label}</div>
+            <div className="stat-value">{stat.value.toLocaleString()}</div>
+            <div className="stat-label">{stat.label}</div>
           </div>
         ))}
       </div>
 
-      {totalAssigned === 0 && (
-        <div className="card" style={{ padding: 32, marginTop: 20, textAlign: "center", color: "var(--text-muted)", fontSize: 14 }}>
-          No conversations assigned to you yet. Stats will appear once you receive your first assignment.
+      {totalAssigned === 0 ? (
+        <div className="card" style={{ marginTop: 24 }}>
+          <EmptyState
+            icon={<MessageSquare size={30} />}
+            title="No assignments yet"
+            text="Your stats will appear once a conversation is assigned to you."
+          />
+        </div>
+      ) : (
+        <div className="card animate-fade-in" style={{ marginTop: 24, padding: 22, animationDelay: "0.2s" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 12 }}>
+            <div>
+              <div className="card-title">Completion rate</div>
+              <div style={{ fontSize: 13, color: "var(--text-muted)", marginTop: 2 }}>
+                Assigned applicants submitted to Care360
+              </div>
+            </div>
+            <span className="stat-value tabular" style={{ fontSize: 28 }}>{completionRate}%</span>
+          </div>
+          <div className="progress-track" style={{ height: 10 }}>
+            <div className="progress-fill" style={{ width: `${completionRate}%` }} />
+          </div>
         </div>
       )}
     </div>

@@ -88,7 +88,7 @@ export default async function AnalyticsPage() {
   return (
     <div>
       <div style={{ marginBottom: 28 }}>
-        <h1 style={{ fontSize: 24, fontWeight: 700, letterSpacing: "-0.5px" }}>Analytics</h1>
+        <h1 className="page-title">Analytics</h1>
         <p style={{ color: "var(--text-secondary)", fontSize: 14, marginTop: 4 }}>Overview of your CRM performance</p>
       </div>
 

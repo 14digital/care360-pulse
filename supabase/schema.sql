@@ -87,6 +87,18 @@ CREATE TABLE IF NOT EXISTS "User" (
   "lastLoginAt"  TIMESTAMPTZ
 );
 
+-- Set for accounts created by "Open in Pulse" single sign-on from Care360.
+-- Holds Care360's encrypted user id (same value /non-auth/users-all returns).
+ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "care360UserId" TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS "User_care360UserId_key" ON "User" ("care360UserId");
+
+-- Single-use guard for Care360 SSO tokens (each token's jti may be redeemed once).
+CREATE TABLE IF NOT EXISTS "Care360SsoToken" (
+  "jti"       TEXT PRIMARY KEY,
+  "usedAt"    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  "expiresAt" TIMESTAMPTZ NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS "User_role_isActive_idx" ON "User" ("role", "isActive");
 
 DROP TRIGGER IF EXISTS "User_updatedAt_trigger" ON "User";
@@ -135,6 +147,12 @@ CREATE TABLE IF NOT EXISTS "Conversation" (
   "createdAt"           TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   "updatedAt"           TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Owner picked from live Care360 users (/non-auth/users-all). Separate from
+-- "assignedToId", which routes the conversation to a local sales inbox.
+ALTER TABLE "Conversation" ADD COLUMN IF NOT EXISTS "care360AssigneeId"   TEXT;
+ALTER TABLE "Conversation" ADD COLUMN IF NOT EXISTS "care360AssigneeName" TEXT;
+ALTER TABLE "Conversation" ADD COLUMN IF NOT EXISTS "care360AssignedAt"   TIMESTAMPTZ;
 
 CREATE INDEX IF NOT EXISTS "Conversation_clientWaNumber_idx" ON "Conversation" ("clientWaNumber");
 CREATE INDEX IF NOT EXISTS "Conversation_assignedToId_idx" ON "Conversation" ("assignedToId");

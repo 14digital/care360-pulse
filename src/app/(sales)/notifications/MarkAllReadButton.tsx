@@ -19,12 +19,7 @@ export function MarkAllReadButton() {
     <button
       onClick={markAll}
       disabled={loading}
-      style={{
-        display: "flex", alignItems: "center", gap: 6,
-        padding: "8px 14px", borderRadius: 8, fontSize: 13, fontWeight: 600,
-        border: "1px solid var(--border-light)", background: "var(--bg-card)",
-        color: "var(--text-secondary)", cursor: loading ? "not-allowed" : "pointer",
-      }}
+      className="btn btn-outline"
     >
       <CheckCheck size={14} />
       {loading ? "Marking..." : "Mark all read"}

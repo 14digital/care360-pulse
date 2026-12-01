@@ -1,6 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import { DEFAULT_AI_MODEL } from "@/lib/models";
-import { getBranches, getLookup, nameForId, LookupType } from "@/lib/care360";
+import { ensureCare360Reference, getBranches, getLookup, nameForId, LookupType } from "@/lib/care360";
 import { ApplicantField, ApplicantFormData, FIELD_LABELS } from "@/lib/applicant-form";
 
 export interface ResolveResult {
@@ -11,7 +11,7 @@ export interface ResolveResult {
 }
 
 function normalize(s: string): string {
-  return s.toLowerCase().trim();
+  return s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
 function findDirectMatch(
@@ -36,11 +36,26 @@ function findDirectMatch(
   return null;
 }
 
+/** Options whose name shares a word with the answer — e.g. "Asian" → the four Asian groups. */
+function closeOptions(input: string, options: { name: string }[]): string[] {
+  const words = normalize(input).split(" ").filter((w) => w.length > 2);
+  if (words.length === 0) return [];
+  return options
+    .filter((o) => {
+      const name = normalize(o.name);
+      return words.some((w) => name.split(" ").includes(w));
+    })
+    .map((o) => o.name);
+}
+
 async function matchWithAI(
   input: string,
   options: { refId: string; name: string }[],
   label: string
 ): Promise<{ refId: string; name: string } | null> {
+  // Ambiguous answers ("Asian" when Care360 splits Asian by heritage) must be
+  // asked about, not guessed — a wrong ethnicity on a real record is worse than
+  // one more question.
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey || options.length === 0) return null;
 
@@ -54,7 +69,7 @@ async function matchWithAI(
           role: "user",
           parts: [
             {
-              text: `Match the applicant's ${label} ("${input}") to the closest option from this list. Return the exact option text, or "NONE" if nothing fits.\n\n${list}`,
+              text: `Match the applicant's ${label} ("${input}") to an option from this list. Return the exact option text only if the answer clearly means exactly one option (spelling, synonyms and wording differences are fine). If it could fit more than one option, or none, return "NONE".\n\n${list}`,
             },
           ],
         },
@@ -83,6 +98,7 @@ async function matchWithAI(
 }
 
 export async function resolveLookup(type: LookupType, input: string): Promise<ResolveResult> {
+  await ensureCare360Reference();
   const options = await getLookup(type);
   if (options.length === 0) {
     return { refId: null, name: null, via: "none", suggestions: [] };
@@ -96,11 +112,15 @@ export async function resolveLookup(type: LookupType, input: string): Promise<Re
     return { refId: picked.refId, name: picked.name, via: "llm", suggestions: [] };
   }
 
-  const suggestions = type === "nationality" ? [] : options.map((o) => o.name);
+  // Offer the close options first ("Asian" → the Asian groups); fall back to the
+  // full list for short lists. Nationality has ~200 entries, so never list it.
+  const close = closeOptions(input, options);
+  const suggestions = close.length > 0 ? close : type === "nationality" ? [] : options.map((o) => o.name);
   return { refId: null, name: null, via: "none", suggestions };
 }
 
 export async function resolveBranch(input: string): Promise<ResolveResult> {
+  await ensureCare360Reference();
   const options = await getBranches();
   if (options.length === 0) {
     return { refId: null, name: null, via: "none", suggestions: [] };
@@ -152,8 +172,8 @@ export async function resolveFormIds(
       (out as Record<string, unknown>)[field] = result.refId;
     } else {
       delete out[field];
-      const options = result.suggestions.length ? ` Options: ${result.suggestions.join(", ")}.` : "";
-      unresolved.push(`Could not match "${raw}" for ${FIELD_LABELS[field]}.${options}`);
+      const options = result.suggestions.length ? ` Closest options: ${result.suggestions.join("; ")}.` : "";
+      unresolved.push(`"${raw}" for ${FIELD_LABELS[field]} needs clarifying.${options}`);
     }
   }
 

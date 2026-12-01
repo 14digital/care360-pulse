@@ -4,6 +4,7 @@ import { query, queryOne } from "@/lib/db";
 import type { Notification } from "@/types/db";
 import { Bell, CheckCheck } from "lucide-react";
 import { MarkAllReadButton } from "./MarkAllReadButton";
+import { EmptyState, PageHeader } from "@/components/admin/ui";
 
 function timeAgo(d: Date) {
   const diff = Date.now() - d.getTime();
@@ -37,71 +38,59 @@ export default async function NotificationsPage() {
   const unreadCount = Number(unreadRow?.count ?? 0);
 
   return (
-    <div style={{ maxWidth: 640, margin: "0 auto" }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24 }}>
-        <div>
-          <h1 style={{ fontSize: 22, fontWeight: 700, letterSpacing: "-0.4px", display: "flex", alignItems: "center", gap: 8 }}>
-            <Bell size={20} />
-            Notifications
-          </h1>
-          {unreadCount > 0 && (
-            <p style={{ color: "var(--text-secondary)", fontSize: 13, marginTop: 4 }}>
-              {unreadCount} unread
-            </p>
-          )}
-        </div>
-        {unreadCount > 0 && (
-          <MarkAllReadButton />
+    <div className="sales-page" style={{ maxWidth: 760 }}>
+      <PageHeader
+        eyebrow={<><Bell size={13} /> Inbox</>}
+        title="Notifications"
+        count={unreadCount > 0 ? unreadCount : undefined}
+        subtitle={unreadCount > 0 ? `${unreadCount} unread` : "You're all caught up"}
+        actions={unreadCount > 0 ? <MarkAllReadButton /> : undefined}
+      />
+
+      <div className="card animate-fade-in" style={{ overflow: "hidden", padding: 0 }}>
+        {notifications.length === 0 ? (
+          <EmptyState
+            icon={<CheckCheck size={30} />}
+            title="No notifications yet"
+            text="New assignments and updates will show up here."
+          />
+        ) : (
+          <ul className="stagger" style={{ listStyle: "none" }}>
+            {notifications.map((n, i) => (
+              <li
+                key={n.id}
+                style={{
+                  padding: "16px 22px",
+                  borderTop: i === 0 ? "none" : "1px solid var(--border-light)",
+                  background: n.isRead ? "transparent" : "linear-gradient(90deg, var(--primary-50), transparent)",
+                  display: "flex", gap: 14, alignItems: "flex-start",
+                }}
+              >
+                <div
+                  className="avatar avatar-sm"
+                  style={
+                    n.isRead
+                      ? { background: "var(--bg-subtle)", color: "var(--text-muted)", border: "1px solid var(--border-light)", boxShadow: "none" }
+                      : { background: "var(--gradient-primary)" }
+                  }
+                >
+                  <Bell size={15} />
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 14, fontWeight: n.isRead ? 600 : 800 }}>{n.title}</div>
+                  <div style={{ fontSize: 13, color: "var(--text-secondary)", marginTop: 2 }}>{n.body}</div>
+                  <div className="tabular" style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 6 }}>
+                    {timeAgo(new Date(n.createdAt))}
+                  </div>
+                </div>
+                {!n.isRead && (
+                  <span className="pill-dot is-live" style={{ color: "var(--primary)", marginTop: 8 }} aria-label="Unread" />
+                )}
+              </li>
+            ))}
+          </ul>
         )}
       </div>
-
-      <div className="card" style={{ overflow: "hidden", padding: 0 }}>
-        {notifications.length === 0 ? (
-          <div style={{ padding: 48, textAlign: "center", color: "var(--text-muted)" }}>
-            <Bell size={32} style={{ opacity: 0.2, marginBottom: 10, display: "block", margin: "0 auto 10px" }} />
-            <div style={{ fontSize: 14 }}>No notifications yet</div>
-          </div>
-        ) : notifications.map((n) => (
-          <div key={n.id} style={{
-            padding: "14px 20px",
-            borderBottom: "1px solid var(--border-light)",
-            background: n.isRead ? "transparent" : "var(--primary-50)",
-            display: "flex", gap: 14, alignItems: "flex-start",
-          }}>
-            <div style={{
-              width: 36, height: 36, borderRadius: 10, flexShrink: 0,
-              background: n.isRead ? "var(--bg)" : "#e0e7ff",
-              display: "flex", alignItems: "center", justifyContent: "center",
-              color: "var(--primary)",
-            }}>
-              <Bell size={16} />
-            </div>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 14, fontWeight: n.isRead ? 500 : 700, color: "var(--text-primary)" }}>
-                {n.title}
-              </div>
-              <div style={{ fontSize: 13, color: "var(--text-secondary)", marginTop: 2 }}>
-                {n.body}
-              </div>
-              <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}>
-                {timeAgo(new Date(n.createdAt))}
-              </div>
-            </div>
-            {!n.isRead && (
-              <div style={{
-                width: 8, height: 8, borderRadius: "50%",
-                background: "var(--primary)", flexShrink: 0, marginTop: 6,
-              }} />
-            )}
-          </div>
-        ))}
-      </div>
-
-      {notifications.length === 0 && (
-        <div style={{ textAlign: "center", marginTop: 24, color: "var(--text-muted)", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
-          <CheckCheck size={14} /> You&#39;re all caught up
-        </div>
-      )}
     </div>
   );
 }

@@ -14,10 +14,10 @@ export default async function AdminLayout({
   }
 
   return (
-    <div style={{ display: "flex", minHeight: "100vh" }}>
+    <div className="app-shell">
       <AdminSidebar userName={session.user.name || "Admin"} />
-      <main style={{ flex: 1, padding: "24px 32px", overflow: "auto", background: "var(--bg)" }}>
-        {children}
+      <main className="app-main">
+        <div className="app-main-inner">{children}</div>
       </main>
     </div>
   );

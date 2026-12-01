@@ -10,10 +10,10 @@ export default async function SalesLayout({ children }: { children: React.ReactN
   if ((session.user as { role: string }).role !== "SALES_PERSON") redirect("/dashboard");
 
   return (
-    <div style={{ display: "flex", minHeight: "100vh" }}>
+    <div className="app-shell">
       <SalesSidebar userName={session.user.name || "Sales Person"} userId={session.user.id} />
       <PushRegistration userId={session.user.id} />
-      <main style={{ flex: 1, overflow: "hidden", background: "var(--bg)" }}>
+      <main style={{ flex: 1, minWidth: 0, height: "100vh", overflow: "auto" }}>
         {children}
       </main>
     </div>

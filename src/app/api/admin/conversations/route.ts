@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
   const params: unknown[] = [];
 
   if (status === "UNASSIGNED_QUEUE") {
-    conditions.push(`c."assignedToId" IS NULL AND c."status" <> 'CLOSED'`);
+    conditions.push(`c."assignedToId" IS NULL AND c."care360AssigneeId" IS NULL AND c."status" <> 'CLOSED'`);
   } else if (status) {
     params.push(status);
     conditions.push(`c."status" = $${params.length}`);

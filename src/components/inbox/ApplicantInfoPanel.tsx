@@ -16,6 +16,7 @@ import {
   progressPercent,
 } from "@/lib/applicant-form";
 import type { ApplicantProfileLite } from "./SubmitApplicantButton";
+import { Avatar } from "@/components/admin/ui";
 
 export interface LookupOption {
   refId: string;
@@ -155,10 +156,11 @@ export function ApplicantInfoPanel({
 
   function renderInput(key: ApplicantField) {
     const base: React.CSSProperties = {
-      fontSize: 11, padding: "2px 6px",
-      border: "1px solid var(--primary)", borderRadius: 4,
-      color: "var(--text-primary)", background: "var(--bg)",
-      outline: "none", maxWidth: 150,
+      fontSize: 12.5, padding: "5px 8px",
+      border: "1px solid var(--primary)", borderRadius: 8,
+      color: "var(--text-primary)", background: "#fff",
+      outline: "none", maxWidth: 170, fontFamily: "inherit",
+      boxShadow: "0 0 0 3px rgba(10, 86, 207, 0.12)",
     };
 
     const lookupKey = LOOKUP_FIELDS[key];
@@ -212,110 +214,91 @@ export function ApplicantInfoPanel({
     );
   }
 
-  const labelStyle: React.CSSProperties = {
-    fontSize: 11, fontWeight: 600, color: "var(--text-muted)",
-    textTransform: "uppercase", letterSpacing: "0.5px",
-  };
+  const displayName =
+    [formData.carerForename, formData.carerSurname].filter(Boolean).join(" ") ||
+    conversation.clientName ||
+    "Unknown applicant";
 
   return (
-    <div style={{
-      width: 300, borderLeft: "1px solid var(--border-light)",
-      background: "var(--bg-card)", overflowY: "auto",
-      display: "flex", flexDirection: "column",
-    }}>
-      {/* Applicant identity */}
-      <div style={{ padding: "20px 16px", borderBottom: "1px solid var(--border-light)" }}>
-        <div style={{
-          width: 48, height: 48, borderRadius: 14, background: "var(--primary)",
-          color: "white", display: "flex", alignItems: "center", justifyContent: "center",
-          fontSize: 20, fontWeight: 700, marginBottom: 10,
-        }}>
-          {(conversation.clientName || conversation.clientWaNumber).charAt(0).toUpperCase()}
+    <aside className="info-panel">
+      {/* Identity */}
+      <div className="info-section" style={{ textAlign: "center", paddingTop: 26 }}>
+        <Avatar
+          name={displayName}
+          seed={conversation.clientWaNumber}
+          style={{ width: 64, height: 64, borderRadius: 20, fontSize: 22, margin: "0 auto 12px", boxShadow: "var(--shadow-lg)" }}
+        />
+        <div style={{ fontSize: 17, fontWeight: 800, letterSpacing: "-0.02em" }}>{displayName}</div>
+        <div
+          className="tabular"
+          style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 6, color: "var(--text-secondary)", fontSize: 13 }}
+        >
+          <Phone size={13} /> +{conversation.clientWaNumber}
         </div>
-        <div style={{ fontSize: 16, fontWeight: 700, color: "var(--text-primary)" }}>
-          {[formData.carerForename, formData.carerSurname].filter(Boolean).join(" ") ||
-            conversation.clientName ||
-            "Unknown applicant"}
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 4, color: "var(--text-muted)", fontSize: 13 }}>
-          <Phone size={13} />
-          <span>+{conversation.clientWaNumber}</span>
-        </div>
+
+        {(conversation.needsHumanAt || profile?.care360ApplicantId || profile?.lastSubmitError) && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 16, textAlign: "left" }}>
+            {conversation.needsHumanAt && (
+              <div className="callout callout-warning">
+                <UserRound size={15} style={{ flexShrink: 0, marginTop: 1 }} />
+                <div>
+                  <strong>Needs a human</strong>
+                  {conversation.needsHumanReason && <div style={{ marginTop: 2 }}>{conversation.needsHumanReason}</div>}
+                </div>
+              </div>
+            )}
+            {profile?.care360ApplicantId && (
+              <div className="callout callout-success">
+                <CheckCircle size={15} style={{ flexShrink: 0, marginTop: 1 }} />
+                <div>
+                  <strong>Submitted to Care360</strong>
+                  <div style={{ marginTop: 2 }}>
+                    ID {profile.care360ApplicantId}
+                    {profile.care360SubmittedAt && ` · ${new Date(profile.care360SubmittedAt).toLocaleString()}`}
+                  </div>
+                </div>
+              </div>
+            )}
+            {!profile?.care360ApplicantId && profile?.lastSubmitError && (
+              <div className="callout callout-danger">
+                <AlertTriangle size={15} style={{ flexShrink: 0, marginTop: 1 }} />
+                <div style={{ wordBreak: "break-word" }}>
+                  <strong>Last submission failed</strong>
+                  <div style={{ marginTop: 2 }}>{profile.lastSubmitError}</div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
-
-      {/* Needs a human */}
-      {conversation.needsHumanAt && (
-        <div style={{ padding: "12px 16px", borderBottom: "1px solid var(--border-light)", background: "#fffbeb" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
-            <UserRound size={14} color="#d97706" />
-            <span style={{ fontSize: 12, fontWeight: 700, color: "#92400e" }}>Needs a human</span>
-          </div>
-          {conversation.needsHumanReason && (
-            <div style={{ fontSize: 11, color: "#92400e", lineHeight: 1.4 }}>{conversation.needsHumanReason}</div>
-          )}
-        </div>
-      )}
-
-      {/* Submitted */}
-      {profile?.care360ApplicantId && (
-        <div style={{
-          padding: "12px 16px", borderBottom: "1px solid var(--border-light)",
-          background: "#e8f8f6", display: "flex", alignItems: "center", gap: 8,
-        }}>
-          <CheckCircle size={16} color="#1d7a70" />
-          <div>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "#1d7a70" }}>Submitted to Care360</div>
-            <div style={{ fontSize: 11, color: "#2a8a7f", marginTop: 1 }}>
-              ID {profile.care360ApplicantId}
-              {profile.care360SubmittedAt && ` · ${new Date(profile.care360SubmittedAt).toLocaleString()}`}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Last submission failure */}
-      {!profile?.care360ApplicantId && profile?.lastSubmitError && (
-        <div style={{ padding: "12px 16px", borderBottom: "1px solid var(--border-light)", background: "#fef2f2" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
-            <AlertTriangle size={14} color="#dc2626" />
-            <span style={{ fontSize: 12, fontWeight: 700, color: "#991b1b" }}>Last submission failed</span>
-          </div>
-          <div style={{ fontSize: 11, color: "#991b1b", lineHeight: 1.4, wordBreak: "break-word" }}>
-            {profile.lastSubmitError}
-          </div>
-        </div>
-      )}
 
       {/* Application form */}
       {profile && (
-        <div style={{ padding: 16, borderBottom: "1px solid var(--border-light)" }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <ClipboardList size={13} color="var(--text-muted)" />
-              <span style={labelStyle}>Application</span>
-            </div>
-            <span style={{ fontSize: 11, fontWeight: 700, color: missing.length === 0 ? "#55c0af" : "var(--text-muted)" }}>
+        <div className="info-section">
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
+            <span className="info-label"><ClipboardList size={13} /> Application</span>
+            <span
+              className="tabular"
+              style={{ fontSize: 13, fontWeight: 800, color: missing.length === 0 ? "var(--accent-dark)" : "var(--primary)" }}
+            >
               {percent}%
             </span>
           </div>
 
-          <div style={{ height: 5, background: "var(--bg)", borderRadius: 99, overflow: "hidden", marginBottom: 10 }}>
-            <div style={{
-              height: "100%", width: `${percent}%`,
-              background: missing.length === 0 ? "#55c0af" : "var(--primary)",
-              borderRadius: 99, transition: "width 0.4s ease",
-            }} />
+          <div className="progress-track" style={{ marginBottom: 8 }}>
+            <div className={`progress-fill${missing.length === 0 ? " is-complete" : ""}`} style={{ width: `${percent}%` }} />
+          </div>
+          <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 14 }}>
+            {missing.length === 0 ? "All required details collected" : `${missing.length} required detail${missing.length === 1 ? "" : "s"} still missing`}
           </div>
 
           {locked && (
-            <div style={{ display: "flex", alignItems: "center", gap: 4, marginBottom: 8, color: "var(--text-muted)", fontSize: 10 }}>
-              <Lock size={10} /> Locked — already submitted to Care360
+            <div className="callout callout-info" style={{ marginBottom: 12, padding: "7px 10px", alignItems: "center" }}>
+              <Lock size={13} /> Locked — already submitted to Care360
             </div>
           )}
 
-          {fieldError && (
-            <div style={{ fontSize: 10, color: "#dc2626", marginBottom: 8, lineHeight: 1.4 }}>{fieldError}</div>
-          )}
+          {fieldError && <div className="callout callout-danger" style={{ marginBottom: 12 }}>{fieldError}</div>}
 
           {FIELD_SECTIONS.map((section) => {
             // A conditional field that is not currently in play is hidden entirely,
@@ -326,8 +309,8 @@ export function ApplicantInfoPanel({
             if (visible.length === 0) return null;
 
             return (
-              <div key={section.title} style={{ marginBottom: 12 }}>
-                <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-muted)", marginBottom: 4, opacity: 0.75 }}>
+              <div key={section.title} style={{ marginBottom: 16 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-primary)", marginBottom: 4 }}>
                   {section.title}
                 </div>
 
@@ -340,35 +323,26 @@ export function ApplicantInfoPanel({
                     <div
                       key={key}
                       onClick={() => !editing && startEdit(key)}
-                      style={{
-                        display: "flex", justifyContent: "space-between", alignItems: "flex-start",
-                        gap: 6, padding: "5px 0", borderBottom: "1px solid var(--bg)",
-                        cursor: locked ? "default" : "pointer",
-                      }}
+                      className={`field-row${locked ? "" : " is-editable"}`}
                     >
-                      <span style={{
-                        fontSize: 11, color: filled ? "var(--text-secondary)" : "var(--text-muted)",
-                        fontWeight: filled ? 500 : 400, flexShrink: 0,
-                      }}>
+                      <span style={{ fontSize: 12.5, color: "var(--text-secondary)", flexShrink: 0 }}>
                         {FIELD_LABELS[key]}
                       </span>
 
                       {editing ? (
                         renderInput(key)
-                      ) : (
+                      ) : filled ? (
                         <span
                           title={shown}
-                          style={{
-                            fontSize: 11,
-                            color: filled ? "var(--text-primary)" : locked ? "var(--text-muted)" : "var(--primary)",
-                            fontWeight: filled ? 600 : 400,
-                            maxWidth: 155, textAlign: "right",
-                            overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-                            opacity: locked && !filled ? 0.4 : 1,
-                          }}
+                          className="text-truncate"
+                          style={{ fontSize: 12.5, fontWeight: 700, color: "var(--text-primary)", maxWidth: 160, textAlign: "right" }}
                         >
-                          {filled ? shown : locked ? "—" : "tap to add"}
+                          {shown}
                         </span>
+                      ) : locked ? (
+                        <span style={{ fontSize: 12.5, color: "var(--text-muted)" }}>—</span>
+                      ) : (
+                        <span className="field-add">+ Add</span>
                       )}
                     </div>
                   );
@@ -380,31 +354,19 @@ export function ApplicantInfoPanel({
       )}
 
       {/* Internal notes */}
-      <div style={{ padding: 16, flex: 1, display: "flex", flexDirection: "column" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
-          <FileText size={13} color="var(--text-muted)" />
-          <span style={labelStyle}>Internal Notes</span>
-        </div>
+      <div className="info-section" style={{ flex: 1, display: "flex", flexDirection: "column", borderBottom: "none" }}>
+        <span className="info-label" style={{ marginBottom: 10 }}><FileText size={13} /> Internal notes</span>
         <textarea
+          className="input"
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          placeholder="Add private notes about this applicant..."
-          style={{
-            flex: 1, minHeight: 100, resize: "vertical",
-            border: "1px solid var(--border-light)", borderRadius: 8,
-            padding: "8px 10px", fontSize: 13, color: "var(--text-primary)",
-            background: "var(--bg)", fontFamily: "inherit", lineHeight: 1.5,
-            outline: "none",
-          }}
+          placeholder="Private notes about this applicant…"
+          style={{ flex: 1, minHeight: 110, resize: "vertical", lineHeight: 1.5 }}
         />
-        <button onClick={saveNotes} disabled={savingNotes} style={{
-          marginTop: 8, padding: 7, borderRadius: 8, fontSize: 12, fontWeight: 600,
-          border: "1px solid var(--border-light)", background: "var(--bg)",
-          color: "var(--text-secondary)", cursor: savingNotes ? "not-allowed" : "pointer",
-        }}>
-          {savingNotes ? "Saving..." : "Save Notes"}
+        <button className="btn btn-outline btn-sm" onClick={saveNotes} disabled={savingNotes} style={{ marginTop: 10 }}>
+          {savingNotes ? "Saving…" : "Save notes"}
         </button>
       </div>
-    </div>
+    </aside>
   );
 }

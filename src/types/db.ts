@@ -36,6 +36,7 @@ export interface User {
   role: Role;
   isActive: boolean;
   rrSequence: number;
+  care360UserId: string | null;
   createdAt: Date;
   updatedAt: Date;
   lastLoginAt: Date | null;
@@ -65,6 +66,9 @@ export interface Conversation {
   leadStatus: LeadStatus;
   assignedToId: string | null;
   assignedAt: Date | null;
+  care360AssigneeId: string | null;
+  care360AssigneeName: string | null;
+  care360AssignedAt: Date | null;
   aiEnabled: boolean;
   needsHumanAt: Date | null;
   needsHumanReason: string | null;

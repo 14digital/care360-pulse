@@ -42,85 +42,60 @@ export function MessageBubble({ message }: { message: Message }) {
   // SYSTEM — centered pill
   if (message.senderType === "SYSTEM") {
     return (
-      <div style={{ display: "flex", justifyContent: "center", padding: "4px 0" }}>
-        <span style={{
-          fontSize: 11, color: "var(--text-muted)", background: "var(--bg)",
-          border: "1px solid var(--border-light)", borderRadius: 99,
-          padding: "3px 12px",
-        }}>
+      <div style={{ display: "flex", justifyContent: "center", padding: "8px 0" }}>
+        <span
+          style={{
+            fontSize: 11.5, fontWeight: 500, color: "var(--text-secondary)",
+            background: "rgba(255,255,255,0.9)", border: "1px solid var(--border-light)",
+            borderRadius: 99, padding: "4px 14px", boxShadow: "var(--shadow-xs)",
+          }}
+        >
           {message.content}
         </span>
       </div>
     );
   }
 
-  // CLIENT — right-aligned
+  // CLIENT (applicant) — right-aligned, white card
   if (message.senderType === "CLIENT") {
     return (
-      <div style={{ display: "flex", justifyContent: "flex-end", padding: "2px 0" }}>
-        <div style={{ maxWidth: "70%" }}>
-          <div style={{
-            background: "#f0f0f0", borderRadius: "16px 4px 16px 16px",
-            padding: "10px 14px", fontSize: 14, color: "#111",
-            lineHeight: 1.5,
-          }}>
-            {message.content}
-          </div>
-          <div style={{ fontSize: 11, color: "var(--text-muted)", textAlign: "right", marginTop: 3 }}>
-            {time}
-          </div>
+      <div className="animate-fade-in" style={{ display: "flex", justifyContent: "flex-end", padding: "4px 0" }}>
+        <div style={{ maxWidth: "68%", display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
+          <div className="bubble bubble-client">{message.content}</div>
+          <div className="bubble-meta">{time}</div>
         </div>
       </div>
     );
   }
 
-  // AI_BOT — left-aligned, navy
+  // AI_BOT — left-aligned, brand gradient
   if (message.senderType === "AI_BOT") {
     return (
-      <div style={{ display: "flex", gap: 8, padding: "2px 0", alignItems: "flex-end" }}>
-        <div style={{
-          width: 28, height: 28, borderRadius: 8,
-          background: "var(--primary)",
-          color: "white", display: "flex", alignItems: "center", justifyContent: "center",
-          flexShrink: 0,
-        }}>
+      <div className="animate-fade-in" style={{ display: "flex", gap: 10, padding: "4px 0", alignItems: "flex-end" }}>
+        <div className="avatar avatar-sm" style={{ background: "var(--gradient-primary)", marginBottom: 20 }}>
           <Bot size={15} />
         </div>
-        <div style={{ maxWidth: "70%" }}>
-          <div style={{ fontSize: 10, color: "var(--text-muted)", marginBottom: 3, fontWeight: 500 }}>AI Bot</div>
-          <div style={{
-            background: "var(--primary)",
-            borderRadius: "4px 16px 16px 16px",
-            padding: "10px 14px", fontSize: 14, color: "white", lineHeight: 1.5,
-          }}>
-            {message.content}
-          </div>
-          <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 3 }}>{time}</div>
+        <div style={{ maxWidth: "68%" }}>
+          <div className="bubble-author">AI Assistant</div>
+          <div className="bubble bubble-ai">{message.content}</div>
+          <div className="bubble-meta">{time}</div>
         </div>
       </div>
     );
   }
 
-  // SALES_PERSON — left-aligned, white card
+  // SALES_PERSON — left-aligned, teal card
   return (
-    <div style={{ display: "flex", gap: 8, padding: "2px 0", alignItems: "flex-end" }}>
-      <div style={{
-        width: 28, height: 28, borderRadius: 8,
-        background: "var(--primary-50)", color: "var(--primary)",
-        display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
-      }}>
+    <div className="animate-fade-in" style={{ display: "flex", gap: 10, padding: "4px 0", alignItems: "flex-end" }}>
+      <div className="avatar avatar-sm" style={{ background: "var(--gradient-accent)", marginBottom: 20 }}>
         <User size={15} />
       </div>
-      <div style={{ maxWidth: "70%" }}>
-        <div style={{ fontSize: 10, color: "var(--text-muted)", marginBottom: 3, fontWeight: 500 }}>You</div>
-        <div style={{
-          background: "var(--bg-card)", border: "1px solid var(--border-light)",
-          borderRadius: "4px 16px 16px 16px",
-          overflow: "hidden",
-        }}>
+      <div style={{ maxWidth: "68%" }}>
+        <div className="bubble-author">You</div>
+        <div className="bubble bubble-agent">
           {cvs ? (
             <>
-              <div style={{ padding: "10px 14px 6px", fontSize: 14, color: "var(--text-primary)", lineHeight: 1.5 }}>
+              <div style={{ padding: "11px 15px 6px", fontSize: 14, color: "var(--text-primary)", lineHeight: 1.5 }}>
                 Hello! Here are the CVs:
               </div>
               <div style={{ padding: "0 8px 8px", display: "flex", flexDirection: "column", gap: 6 }}>
@@ -130,27 +105,19 @@ export function MessageBubble({ message }: { message: Message }) {
                       href={cv.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      style={{
-                        display: "flex", alignItems: "center", gap: 8,
-                        padding: "8px 10px", borderRadius: 8,
-                        background: "var(--primary-50)", color: "var(--primary)",
-                        fontSize: 13, fontWeight: 600, textDecoration: "none",
-                      }}
+                      className="btn btn-sm btn-secondary"
+                      style={{ justifyContent: "flex-start", background: "#fff" }}
                     >
                       <ExternalLink size={13} style={{ flexShrink: 0 }} />
-                      <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{cv.name}</span>
+                      <span className="text-truncate">{cv.name}</span>
                     </a>
                     {cv.videoUrl && (
                       <a
                         href={cv.videoUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        style={{
-                          display: "flex", alignItems: "center", gap: 8,
-                          padding: "7px 10px", borderRadius: 8,
-                          background: "#fef3c7", color: "#b45309",
-                          fontSize: 12, fontWeight: 600, textDecoration: "none",
-                        }}
+                        className="btn btn-sm"
+                        style={{ justifyContent: "flex-start", background: "#fff6e5", color: "#a35b06" }}
                       >
                         <Video size={12} style={{ flexShrink: 0 }} />
                         <span>Watch Video</span>
@@ -159,15 +126,13 @@ export function MessageBubble({ message }: { message: Message }) {
                   </div>
                 ))}
               </div>
-              <div style={{ padding: "0 14px 10px", fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.5 }}>
+              <div style={{ padding: "0 15px 11px", fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.5 }}>
                 Please let us know which candidate you&apos;d like to proceed with.
               </div>
             </>
           ) : (
             <>
-              <div style={{ padding: "10px 14px", fontSize: 14, color: "var(--text-primary)", lineHeight: 1.5, whiteSpace: "pre-wrap" }}>
-                {message.content}
-              </div>
+              <div style={{ padding: "11px 15px" }}>{message.content}</div>
               {invoiceUrl && (
                 <a
                   href={invoiceUrl}
@@ -175,12 +140,9 @@ export function MessageBubble({ message }: { message: Message }) {
                   rel="noopener noreferrer"
                   style={{
                     display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
-                    padding: "9px 14px",
-                    borderTop: "1px solid var(--border-light)",
-                    background: "var(--primary-50)",
-                    color: "var(--primary)",
-                    fontSize: 13, fontWeight: 600,
-                    textDecoration: "none",
+                    padding: "9px 14px", borderTop: "1px solid #cfeee8",
+                    background: "rgba(255,255,255,0.7)", color: "var(--primary)",
+                    fontSize: 13, fontWeight: 600, textDecoration: "none",
                   }}
                 >
                   <ExternalLink size={13} />
@@ -190,7 +152,7 @@ export function MessageBubble({ message }: { message: Message }) {
             </>
           )}
         </div>
-        <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 3 }}>{time}</div>
+        <div className="bubble-meta">{time}</div>
       </div>
     </div>
   );

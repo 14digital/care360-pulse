@@ -125,7 +125,7 @@ export default function BotConfigPage() {
   return (
     <div>
       <div style={{ marginBottom: 28 }}>
-        <h1 style={{ fontSize: 24, fontWeight: 700, letterSpacing: "-0.5px" }}>Bot Configuration</h1>
+        <h1 className="page-title">Bot Configuration</h1>
         {config && (
           <p style={{ color: "var(--text-secondary)", fontSize: 14, marginTop: 4 }}>
             {config.displayName} · +{config.displayPhone}

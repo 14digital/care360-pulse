@@ -129,6 +129,40 @@ export async function syncCare360Reference(): Promise<{
   };
 }
 
+// Refill the reference cache when it is empty (fresh deploy, wiped table) or older
+// than a day, so matching never silently runs against nothing. One sync at a time.
+const REFERENCE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const REFERENCE_RETRY_MS = 5 * 60 * 1000;
+let lastReferenceCheck = 0;
+let referenceSync: Promise<void> | null = null;
+
+export async function ensureCare360Reference(): Promise<void> {
+  if (referenceSync) return referenceSync;
+  if (Date.now() - lastReferenceCheck < REFERENCE_RETRY_MS) return;
+
+  referenceSync = (async () => {
+    try {
+      const row = await queryOne<{ branches: string; lookups: string; newest: Date | null }>(
+        `SELECT (SELECT COUNT(*) FROM "Care360Branch")::text AS "branches",
+                (SELECT COUNT(*) FROM "Care360Lookup")::text AS "lookups",
+                (SELECT MAX("updatedAt") FROM "Care360Lookup") AS "newest"`
+      );
+      const empty = Number(row?.branches ?? 0) === 0 || Number(row?.lookups ?? 0) === 0;
+      const stale = !!row?.newest && Date.now() - new Date(row.newest).getTime() > REFERENCE_MAX_AGE_MS;
+      if (empty || stale) {
+        const counts = await syncCare360Reference();
+        console.log(`[care360] Reference cache ${empty ? "was empty" : "was stale"} — synced`, counts);
+      }
+    } catch (err) {
+      console.warn("[care360] Reference cache refresh failed:", err instanceof Error ? err.message : err);
+    } finally {
+      lastReferenceCheck = Date.now();
+      referenceSync = null;
+    }
+  })();
+  return referenceSync;
+}
+
 export async function getBranches(): Promise<{ refId: string; name: string; slug: string | null }[]> {
   const rows = await query<{ branchId: string; name: string; slug: string | null }>(
     `SELECT "branchId", "name", "slug" FROM "Care360Branch" ORDER BY "name" ASC`
@@ -159,6 +193,77 @@ export async function nameForId(type: LookupType | "branch", refId: string): Pro
     [type, refId]
   );
   return row?.name ?? null;
+}
+
+// ---------------------------------------------------------------------------
+// Users (assignees)
+// ---------------------------------------------------------------------------
+
+export interface Care360User {
+  id: string;
+  name: string;
+  managerName: string | null;
+  leadName: string | null;
+  employeeId: string | null;
+}
+
+interface RawCare360User {
+  id: string | number;
+  name: string;
+  managerName?: string | null;
+  leadName?: string | null;
+  employeeId?: string | number | null;
+}
+
+// Users come from LIVE Care360 even while applicant submission points at staging,
+// so this has its own setting. Falls back to CARE360_API_URL if unset.
+function getUsersBaseUrl(): string {
+  const url = process.env.CARE360_USERS_API_URL || process.env.CARE360_API_URL;
+  if (!url) {
+    throw new Error("CARE360_USERS_API_URL is not set. Set it to the live Care360 base URL.");
+  }
+  return url.replace(/\/$/, "");
+}
+
+const USERS_TTL_MS = 5 * 60 * 1000;
+let usersCache: { at: number; users: Care360User[] } | null = null;
+
+/**
+ * The same unfiltered list Care360's own recruitment screens use
+ * (`dropdowns/users-all`), via its public `/non-auth/users-all` twin.
+ * Cached for a few minutes; pass `fresh` to bypass.
+ */
+export async function getCare360Users(fresh = false): Promise<Care360User[]> {
+  if (!fresh && usersCache && Date.now() - usersCache.at < USERS_TTL_MS) {
+    return usersCache.users;
+  }
+
+  const res = await fetch(`${getUsersBaseUrl()}/non-auth/users-all`, {
+    headers: { Accept: "application/json" },
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    throw new Error(`Care360 GET /non-auth/users-all failed: ${res.status}`);
+  }
+  const body = (await res.json()) as Care360Envelope<{ records: RawCare360User[] } | RawCare360User[]>;
+  if (body.status !== true) {
+    throw new Error(body.message || "Care360 refused the users request");
+  }
+
+  const raw = Array.isArray(body.data) ? body.data : body.data?.records ?? [];
+  const users = raw
+    .filter((u) => u && u.id != null && u.name)
+    .map((u) => ({
+      id: String(u.id),
+      name: String(u.name).trim(),
+      managerName: u.managerName ?? null,
+      leadName: u.leadName ?? null,
+      employeeId: u.employeeId != null ? String(u.employeeId) : null,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  usersCache = { at: Date.now(), users };
+  return users;
 }
 
 // ---------------------------------------------------------------------------

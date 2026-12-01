@@ -9,7 +9,7 @@ import { assignConversationRoundRobin } from "@/lib/assignment";
 import { getOrCreateProfile, mergeProfileUpdates } from "@/lib/applicant-profile";
 import { submitApplicantForNumber } from "@/lib/applicant-submit";
 import { resolveFormIds } from "@/lib/care360-resolve";
-import { nameForId } from "@/lib/care360";
+import { ensureCare360Reference, getBranches, getLookup, nameForId } from "@/lib/care360";
 import {
   ApplicantField,
   ApplicantFormData,
@@ -62,7 +62,21 @@ async function buildMemoryContext(
   return `\n\nAlready collected (do not ask again):\nWhatsApp: +${waNumber}\n${memoryJson}\nSubmitted: ${submittedId ?? "no"}`;
 }
 
-function buildNextToAsk(data: ApplicantFormData): string {
+// Fields whose answer must be one of Care360's own options. The bot is shown the
+// real list so it never invents choices that can't be saved.
+const OPTION_FIELDS: Partial<Record<ApplicantField, "ethnicity" | "religion" | "branch">> = {
+  carerEthnicGroup: "ethnicity",
+  carerReligiousGroup: "religion",
+  carerBranchId: "branch",
+};
+
+async function optionNames(type: "ethnicity" | "religion" | "branch"): Promise<string[]> {
+  await ensureCare360Reference();
+  const rows = type === "branch" ? await getBranches() : await getLookup(type);
+  return rows.map((r) => r.name);
+}
+
+async function buildNextToAsk(data: ApplicantFormData): Promise<string> {
   const missing = missingRequired(data);
 
   if (missing.length === 0) {
@@ -70,9 +84,24 @@ function buildNextToAsk(data: ApplicantFormData): string {
   }
 
   const batch = missing.slice(0, ASK_BATCH);
-  const lines = batch.map((f) => `- ${f} (${FIELD_LABELS[f]})`).join("\n");
+  const lines = await Promise.all(
+    batch.map(async (f) => {
+      const type = OPTION_FIELDS[f];
+      if (!type) return `- ${f} (${FIELD_LABELS[f]})`;
+      const names = await optionNames(type);
+      return names.length
+        ? `- ${f} (${FIELD_LABELS[f]}). Care360 only accepts these options: ${names.join("; ")}`
+        : `- ${f} (${FIELD_LABELS[f]})`;
+    })
+  );
 
-  return `\n\nNext to ask:\n${lines}`;
+  return `\n\nNext to ask:\n${lines.join("\n")}`;
+}
+
+/** Answers we couldn't save this turn — the bot asks again in its own words. */
+function buildCorrections(corrections: string[]): string {
+  if (corrections.length === 0) return "";
+  return `\n\nThe applicant's last answer could not be saved for these, so ask about them again before anything else, kindly and in your own words (never quote this text, never say "could not match"). If close options are listed, offer just those, briefly:\n${corrections.map((c) => `- ${c}`).join("\n")}`;
 }
 
 /**
@@ -276,18 +305,16 @@ export async function processAIReply(
       basePrompt +
       dateContext +
       (await buildMemoryContext(clientWaNumber, updated.formData, updated.care360ApplicantId)) +
-      buildNextToAsk(updated.formData);
+      (await buildNextToAsk(updated.formData)) +
+      buildCorrections([...problems, ...unresolved]);
 
     const aiResult = await composeReply(messages, systemPrompt, model);
 
-    // Anything we refused to store is explained to the applicant in the same
-    // message, so they can correct it on their next turn.
+    // Anything we refused to store is folded into the bot's own reply via
+    // buildCorrections, so the applicant gets one natural message, not an error list.
     const corrections = [...problems, ...unresolved];
-    const outgoing = corrections.length
-      ? `${aiResult.message}\n\n${corrections.join("\n")}`
-      : aiResult.message;
 
-    await sendAndRecord(conversationId, clientWaNumber, outgoing);
+    await sendAndRecord(conversationId, clientWaNumber, aiResult.message);
 
     console.log(
       `[intake] ${conversationId} — stored ${Object.keys(clean).length} field(s), ${missingRequired(updated.formData).length} still missing`

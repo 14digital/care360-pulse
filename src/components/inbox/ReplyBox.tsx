@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { Send, Clock, ChevronDown } from "lucide-react";
+import { Send, Clock, Bot } from "lucide-react";
 import { AiToggle } from "./AiToggle";
 
 interface ReplyBoxProps {
@@ -100,47 +100,36 @@ function TemplatePicker({ conversationId, clientName, onMessageSent }: {
   const preview = selected ? fillTemplate(selected.bodyText, vars) : "";
 
   return (
-    <div style={{ padding: "12px 16px", borderTop: "1px solid var(--border-light)", background: "var(--bg-card)" }}>
-      {/* Header */}
-      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
-        <Clock size={13} color="#d97706" />
-        <span style={{ fontSize: 12, color: "#92400e", fontWeight: 600 }}>
-          24-hour window expired — send a template to re-engage
-        </span>
+    <div className="composer">
+      <div className="callout callout-warning" style={{ marginBottom: 10, alignItems: "center" }}>
+        <Clock size={15} style={{ flexShrink: 0 }} />
+        <span><strong>24-hour window closed.</strong> Send an approved template to re-engage.</span>
       </div>
 
-      {/* Template selector */}
-      <div style={{ position: "relative", marginBottom: selected ? 10 : 0 }}>
-        <select
-          value={selected?.name || ""}
-          onChange={e => {
-            const t = templates.find(t => t.name === e.target.value) || null;
-            selectTemplate(t);
-          }}
-          style={{
-            width: "100%", padding: "9px 32px 9px 12px",
-            border: "1px solid var(--border-light)", borderRadius: 8,
-            fontSize: 13, color: selected ? "var(--text-primary)" : "var(--text-muted)",
-            background: "var(--bg)", outline: "none",
-            cursor: "pointer", appearance: "none",
-          }}
-        >
-          <option value="">
-            {templates.length === 0 ? "No approved templates — add one in Admin → Templates" : "Select a template..."}
-          </option>
-          {templates.map(t => (
-            <option key={t.name} value={t.name}>{t.displayName}</option>
-          ))}
-        </select>
-        <ChevronDown size={14} style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)", pointerEvents: "none" }} />
-      </div>
+      <select
+        className="select"
+        value={selected?.name || ""}
+        onChange={e => {
+          const t = templates.find(t => t.name === e.target.value) || null;
+          selectTemplate(t);
+        }}
+        style={{ marginBottom: selected ? 10 : 0 }}
+        aria-label="Template"
+      >
+        <option value="">
+          {templates.length === 0 ? "No approved templates — add one in Admin → Templates" : "Select a template…"}
+        </option>
+        {templates.map(t => (
+          <option key={t.name} value={t.name}>{t.displayName}</option>
+        ))}
+      </select>
 
-      {/* Variable inputs */}
       {selected && varCount > 0 && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 10 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 10 }}>
           {Array.from({ length: varCount }).map((_, i) => (
             <input
               key={i}
+              className="input"
               value={vars[i] || ""}
               onChange={e => {
                 const updated = [...vars];
@@ -148,50 +137,24 @@ function TemplatePicker({ conversationId, clientName, onMessageSent }: {
                 setVars(updated);
               }}
               placeholder={`Variable {{${i + 1}}}`}
-              style={{
-                width: "100%", padding: "7px 10px",
-                border: "1px solid var(--border-light)", borderRadius: 7,
-                fontSize: 13, color: "var(--text-primary)", background: "var(--bg)",
-                outline: "none", boxSizing: "border-box",
-              }}
             />
           ))}
         </div>
       )}
 
-      {/* Preview */}
       {selected && (
-        <div style={{
-          padding: "8px 12px", background: "#fffbeb",
-          border: "1px solid #fde68a", borderRadius: 8,
-          fontSize: 12, color: "#78350f", lineHeight: 1.5,
-          marginBottom: 10,
-        }}>
-          <span style={{ fontWeight: 600, display: "block", marginBottom: 3 }}>Preview:</span>
+        <div className="bubble bubble-agent" style={{ padding: "10px 14px", marginBottom: 10, fontSize: 13 }}>
+          <div className="bubble-author" style={{ marginBottom: 2 }}>Preview</div>
           {preview}
         </div>
       )}
 
-      {/* Error */}
-      {error && (
-        <div style={{ fontSize: 12, color: "#ef4444", marginBottom: 8 }}>{error}</div>
-      )}
+      {error && <div className="callout callout-danger" style={{ marginBottom: 10 }}>{error}</div>}
 
-      {/* Send button */}
       {selected && (
-        <button
-          onClick={sendTemplate}
-          disabled={sending}
-          style={{
-            width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
-            padding: "9px", borderRadius: 8, fontSize: 13, fontWeight: 600, border: "none",
-            background: sending ? "var(--border-light)" : "var(--primary)",
-            color: sending ? "var(--text-muted)" : "white",
-            cursor: sending ? "not-allowed" : "pointer",
-          }}
-        >
+        <button className="btn btn-primary" onClick={sendTemplate} disabled={sending} style={{ width: "100%" }}>
           <Send size={14} />
-          {sending ? "Sending..." : "Send Template"}
+          {sending ? "Sending…" : "Send template"}
         </button>
       )}
     </div>
@@ -245,57 +208,36 @@ export function ReplyBox({ conversationId, clientName, aiEnabled, windowExpired,
   }
 
   return (
-    <div style={{ borderTop: "1px solid var(--border-light)", background: "var(--bg-card)" }}>
-      {/* AI banner */}
+    <div className="composer">
       {aiOn && (
-        <div style={{
-          padding: "8px 16px", background: "var(--primary-50)",
-          borderBottom: "1px solid var(--border-light)",
-          fontSize: 12, color: "var(--primary)", fontWeight: 500,
-          display: "flex", alignItems: "center", gap: 6,
-        }}>
-          🤖 AI is handling this conversation — you can still override by sending a message
+        <div className="callout callout-info" style={{ marginBottom: 10, padding: "8px 12px", alignItems: "center" }}>
+          <Bot size={15} style={{ flexShrink: 0 }} />
+          <span>
+            <strong>AI is handling this chat.</strong> Sending a message yourself still works.
+          </span>
         </div>
       )}
 
-      <div style={{ padding: "12px 16px", display: "flex", flexDirection: "column", gap: 10 }}>
+      <div className="composer-box">
         <textarea
           ref={textareaRef}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={onKeyDown}
-          placeholder="Type a message... (Enter to send, Shift+Enter for newline)"
-          rows={3}
-          style={{
-            width: "100%", resize: "none", border: "1px solid var(--border-light)",
-            borderRadius: 10, padding: "10px 14px", fontSize: 14,
-            color: "var(--text-primary)", background: "var(--bg)",
-            outline: "none", fontFamily: "inherit", lineHeight: 1.5,
-            boxSizing: "border-box",
-          }}
+          placeholder="Write a reply…"
+          rows={2}
+          aria-label="Message"
         />
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <AiToggle
-            conversationId={conversationId}
-            initialValue={aiOn}
-            onToggle={setAiOn}
-          />
-          <button
-            onClick={send}
-            disabled={!text.trim() || sending}
-            style={{
-              display: "flex", alignItems: "center", gap: 6,
-              padding: "9px 20px", borderRadius: 8, fontSize: 14, fontWeight: 600,
-              border: "none", cursor: !text.trim() || sending ? "not-allowed" : "pointer",
-              background: !text.trim() || sending
-                ? "var(--border-light)"
-                : "var(--primary)",
-              color: !text.trim() || sending ? "var(--text-muted)" : "white",
-              transition: "all 0.2s",
-            }}
-          >
-            <Send size={15} />
-            {sending ? "Sending..." : "Send"}
+        <div className="composer-actions">
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <AiToggle conversationId={conversationId} initialValue={aiOn} onToggle={setAiOn} />
+            <span className="hide-sm" style={{ fontSize: 11.5, color: "var(--text-muted)" }}>
+              Enter to send · Shift+Enter for a new line
+            </span>
+          </div>
+          <button className="btn btn-primary btn-sm" onClick={send} disabled={!text.trim() || sending}>
+            <Send size={14} />
+            {sending ? "Sending…" : "Send"}
           </button>
         </div>
       </div>

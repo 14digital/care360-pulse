@@ -35,18 +35,8 @@ export function AiToggle({ conversationId, initialValue, onToggle }: AiTogglePro
       onClick={toggle}
       disabled={loading}
       title={enabled ? "AI is handling this conversation — click to take over" : "AI is off — click to re-enable"}
-      style={{
-        display: "flex", alignItems: "center", gap: 6,
-        padding: "6px 12px", borderRadius: 8, fontSize: 12, fontWeight: 600,
-        border: "none", cursor: loading ? "not-allowed" : "pointer",
-        background: enabled
-          ? "var(--primary)"
-          : "var(--bg)",
-        color: enabled ? "white" : "var(--text-muted)",
-        outline: enabled ? "none" : "1px solid var(--border-light)",
-        transition: "all 0.2s ease",
-        opacity: loading ? 0.6 : 1,
-      } as React.CSSProperties}
+      className={`ai-chip ${enabled ? "is-on" : "is-off"}`}
+      style={{ border: enabled ? "none" : undefined, cursor: loading ? "progress" : "pointer", opacity: loading ? 0.6 : 1, fontFamily: "inherit", padding: "6px 12px" }}
     >
       <Bot size={14} />
       {enabled ? "AI On" : "AI Off"}
