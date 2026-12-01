@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { formatDate } from "@/lib/dates";
 
 /* Shared presentational helpers for the admin pages. Server-safe (no hooks). */
 
@@ -76,7 +77,7 @@ export function timeAgo(d: string | Date) {
   if (h < 24) return `${h}h ago`;
   const days = Math.floor(h / 24);
   if (days < 7) return `${days}d ago`;
-  return new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  return formatDate(d);
 }
 
 export function formatPhone(n: string) {

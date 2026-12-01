@@ -212,6 +212,28 @@ async function processIncomingMessage(
     [clientWaNumber]
   );
 
+  // A closed chat (e.g. the application was submitted) reopens when the applicant
+  // writes again, keeping its history and owner instead of starting a fresh,
+  // unassigned conversation in the queue.
+  if (!conversation) {
+    conversation = await queryOne<Conversation>(
+      `UPDATE "Conversation"
+          SET "status" = CASE WHEN "assignedToId" IS NOT NULL THEN 'ASSIGNED'::"ConversationStatus"
+                              ELSE 'ACTIVE'::"ConversationStatus" END
+        WHERE "id" = (
+          SELECT "id" FROM "Conversation"
+           WHERE "clientWaNumber" = $1 AND "status" = 'CLOSED'
+           ORDER BY "updatedAt" DESC
+           LIMIT 1
+        )
+        RETURNING *`,
+      [clientWaNumber]
+    );
+    if (conversation) {
+      console.log(`↩️ Reopened closed conversation ${conversation.id} for ${clientWaNumber}`);
+    }
+  }
+
   if (!conversation) {
     // Create new conversation
     conversation = await queryOne<Conversation>(

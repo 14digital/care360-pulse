@@ -17,6 +17,7 @@ import {
 } from "@/lib/applicant-form";
 import type { ApplicantProfileLite } from "./SubmitApplicantButton";
 import { Avatar } from "@/components/admin/ui";
+import { formatDate, formatDateTime } from "@/lib/dates";
 
 export interface LookupOption {
   refId: string;
@@ -75,11 +76,14 @@ export function ApplicantInfoPanel({
   profile,
   options,
   onProfileUpdate,
+  readOnly = false,
 }: {
   conversation: Conversation;
   profile: ApplicantProfileLite | null;
   options: Care360Options;
   onProfileUpdate?: (p: ApplicantProfileLite) => void;
+  /** Viewing only (admin oversight): no field edits, no notes saving. */
+  readOnly?: boolean;
 }) {
   const [notes, setNotes] = useState(conversation.internalNotes || "");
   const [savingNotes, setSavingNotes] = useState(false);
@@ -88,7 +92,7 @@ export function ApplicantInfoPanel({
   const [fieldError, setFieldError] = useState<string | null>(null);
   const savingRef = useRef(false);
 
-  const locked = !!profile?.care360ApplicantId;
+  const locked = readOnly || !!profile?.care360ApplicantId;
   const formData = profile?.formData ?? {};
   const missing = missingRequired(formData);
   const percent = progressPercent(formData);
@@ -105,6 +109,7 @@ export function ApplicantInfoPanel({
     }
     const enums = ENUM_OPTIONS[key];
     if (enums) return enums.find((o) => o.value === value)?.label ?? value;
+    if (DATE_FIELDS.has(key)) return formatDate(value);
     return value;
   }
 
@@ -122,7 +127,8 @@ export function ApplicantInfoPanel({
     if (locked) return;
     setFieldError(null);
     setEditingField(key);
-    setEditingValue(isFilled(formData[key]) ? String(formData[key]) : "");
+    const current = isFilled(formData[key]) ? String(formData[key]) : "";
+    setEditingValue(DATE_FIELDS.has(key) ? formatDate(current) : current);
   }
 
   async function handleSaveField(key: ApplicantField, value: string) {
@@ -130,10 +136,20 @@ export function ApplicantInfoPanel({
     savingRef.current = true;
     setEditingField(null);
 
-    const trimmed = value.trim();
+    let trimmed = value.trim();
     if (!trimmed) {
       savingRef.current = false;
       return;
+    }
+    // Dates are edited as DD/MM/YYYY but stored as YYYY-MM-DD for Care360.
+    if (DATE_FIELDS.has(key)) {
+      const m = trimmed.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
+      if (!m) {
+        setFieldError("Please enter the date as DD/MM/YYYY.");
+        savingRef.current = false;
+        return;
+      }
+      trimmed = `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
     }
 
     try {
@@ -201,7 +217,9 @@ export function ApplicantInfoPanel({
     return (
       <input
         autoFocus
-        type={DATE_FIELDS.has(key) ? "date" : "text"}
+        type="text"
+        inputMode={DATE_FIELDS.has(key) ? "numeric" : undefined}
+        placeholder={DATE_FIELDS.has(key) ? "DD/MM/YYYY" : undefined}
         value={editingValue}
         onChange={(e) => setEditingValue(e.target.value)}
         onBlur={() => handleSaveField(key, editingValue)}
@@ -254,7 +272,7 @@ export function ApplicantInfoPanel({
                   <strong>Submitted to Care360</strong>
                   <div style={{ marginTop: 2 }}>
                     ID {profile.care360ApplicantId}
-                    {profile.care360SubmittedAt && ` · ${new Date(profile.care360SubmittedAt).toLocaleString()}`}
+                    {profile.care360SubmittedAt && ` · ${formatDateTime(profile.care360SubmittedAt)}`}
                   </div>
                 </div>
               </div>
@@ -292,7 +310,7 @@ export function ApplicantInfoPanel({
             {missing.length === 0 ? "All required details collected" : `${missing.length} required detail${missing.length === 1 ? "" : "s"} still missing`}
           </div>
 
-          {locked && (
+          {locked && !readOnly && (
             <div className="callout callout-info" style={{ marginBottom: 12, padding: "7px 10px", alignItems: "center" }}>
               <Lock size={13} /> Locked — already submitted to Care360
             </div>
@@ -360,12 +378,15 @@ export function ApplicantInfoPanel({
           className="input"
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          placeholder="Private notes about this applicant…"
-          style={{ flex: 1, minHeight: 110, resize: "vertical", lineHeight: 1.5 }}
+          readOnly={readOnly}
+          placeholder={readOnly ? "No notes yet." : "Private notes about this applicant…"}
+          style={{ flex: 1, minHeight: 110, resize: "vertical", lineHeight: 1.5, background: readOnly ? "var(--bg-subtle)" : undefined }}
         />
-        <button className="btn btn-outline btn-sm" onClick={saveNotes} disabled={savingNotes} style={{ marginTop: 10 }}>
-          {savingNotes ? "Saving…" : "Save notes"}
-        </button>
+        {!readOnly && (
+          <button className="btn btn-outline btn-sm" onClick={saveNotes} disabled={savingNotes} style={{ marginTop: 10 }}>
+            {savingNotes ? "Saving…" : "Save notes"}
+          </button>
+        )}
       </div>
     </aside>
   );

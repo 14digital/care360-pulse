@@ -6,7 +6,7 @@ import { sendPushToUser } from "@/lib/push";
 import { composeReply, extractFormData } from "@/lib/ai";
 import { sendTextMessage, isWindowOpen } from "@/lib/whatsapp";
 import { assignConversationRoundRobin } from "@/lib/assignment";
-import { getOrCreateProfile, mergeProfileUpdates } from "@/lib/applicant-profile";
+import { clearProfileFields, getOrCreateProfile, mergeProfileUpdates } from "@/lib/applicant-profile";
 import { submitApplicantForNumber } from "@/lib/applicant-submit";
 import { resolveFormIds } from "@/lib/care360-resolve";
 import { ensureCare360Reference, getBranches, getLookup, nameForId } from "@/lib/care360";
@@ -17,6 +17,7 @@ import {
   allRequiredFilled,
   isFilled,
   missingRequired,
+  validateAll,
   validateField,
 } from "@/lib/applicant-form";
 
@@ -27,7 +28,8 @@ const ASK_BATCH = 2;
 function buildDateContext(): string {
   const now = new Date();
   const iso = now.toISOString().slice(0, 10);
-  return `\n\nToday's date is ${iso}. Convert UK dates and relative dates to YYYY-MM-DD.`;
+  const uk = `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+  return `\n\nToday's date is ${uk} (${iso}). When extracting, convert UK (day-first) and relative dates to YYYY-MM-DD. When writing to the applicant, always write dates as DD/MM/YYYY (e.g. 08/12/2026), never YYYY-MM-DD or "Dec 8th".`;
 }
 
 async function buildMemoryContext(
@@ -125,6 +127,41 @@ function screenInvalid(
   }
 
   return { clean, problems };
+}
+
+type SubmitOutcome = Awaited<ReturnType<typeof submitApplicantForNumber>>;
+
+/**
+ * Fields the applicant can correct themselves: our own validation failures, or a
+ * Care360 rejection whose errors are all keyed by fields we collect
+ * ("niNumber: The ni number, contain only…").
+ */
+function fixableFields(outcome: SubmitOutcome): ApplicantField[] {
+  if (outcome.ok) return [];
+  const errors = "errors" in outcome && Array.isArray(outcome.errors) ? outcome.errors : [];
+  if (outcome.reason !== "invalid" && outcome.reason !== "rejected") return [];
+
+  const known = new Set(Object.keys(FIELD_LABELS));
+  const byLabel = new Map(Object.entries(FIELD_LABELS).map(([k, v]) => [v.toLowerCase(), k]));
+  const fields: string[] = [];
+  for (const e of errors) {
+    const key = String(e).split(":")[0].trim();
+    const field = known.has(key) ? key : byLabel.get(key.toLowerCase());
+    if (!field) return []; // an error we can't map → let a person look at it
+    fields.push(field);
+  }
+  return [...new Set(fields)] as ApplicantField[];
+}
+
+function fixMessage(outcome: SubmitOutcome, fields: ApplicantField[]): string {
+  if (fields.includes("niNumber")) {
+    return "Could you send me your National Insurance number again? It's 2 letters, 6 numbers and a letter, like QQ 12 34 56 C.";
+  }
+  // Our own validator's message is already written for the applicant; Care360's
+  // raw text is not, so for its rejections just ask for the field again.
+  if (!outcome.ok && outcome.reason === "invalid") return outcome.applicantMessage;
+  const labels = fields.map((f) => FIELD_LABELS[f].toLowerCase()).join(" and ");
+  return `Could you send me your ${labels} again?`;
 }
 
 async function flagForHuman(
@@ -295,10 +332,19 @@ export async function processAIReply(
     // 3. Store it BEFORE composing the reply, so the next question accounts for
     //    everything we just learned — otherwise a CV gets read and the bot still
     //    asks for the date of birth that was in it.
-    const updated =
+    let updated =
       Object.keys(clean).length > 0
         ? await mergeProfileUpdates(clientWaNumber, clean)
         : profile;
+
+    // 3b. Anything already stored that no longer passes validation (e.g. an NI
+    //     number saved before the check was tightened) is cleared and asked again,
+    //     so the bot never asks the applicant to confirm data Care360 will reject.
+    const staleInvalid = validateAll(updated.formData);
+    if (staleInvalid.length > 0) {
+      updated = await clearProfileFields(clientWaNumber, staleInvalid.map((e) => e.field));
+      problems.push(...staleInvalid.map((e) => `${FIELD_LABELS[e.field]}: ${e.message}`));
+    }
 
     // 4. Now decide what to say.
     const systemPrompt =
@@ -314,45 +360,61 @@ export async function processAIReply(
     // buildCorrections, so the applicant gets one natural message, not an error list.
     const corrections = [...problems, ...unresolved];
 
-    await sendAndRecord(conversationId, clientWaNumber, aiResult.message);
+    const willSubmit =
+      aiResult.ready_to_submit && corrections.length === 0 && allRequiredFilled(updated.formData);
 
     console.log(
-      `[intake] ${conversationId} — stored ${Object.keys(clean).length} field(s), ${missingRequired(updated.formData).length} still missing`
+      `[intake] ${conversationId} — stored ${Object.keys(clean).length} field(s), ${missingRequired(updated.formData).length} still missing${willSubmit ? ", submitting" : ""}`
     );
 
-    // Auto-submit: the applicant confirmed AND the data actually holds up.
-    if (
-      aiResult.ready_to_submit &&
-      corrections.length === 0 &&
-      allRequiredFilled(updated.formData)
-    ) {
+    // Not submitting this turn → just send the reply.
+    if (!willSubmit) {
+      await sendAndRecord(conversationId, clientWaNumber, aiResult.message);
+    } else {
+      // Submit FIRST and only then tell the applicant how it went — never say
+      // "submitted" before Care360 has actually accepted it.
       const outcome = await submitApplicantForNumber(clientWaNumber);
+      const firstName = typeof updated.formData.carerForename === "string" ? updated.formData.carerForename : "";
 
       if (outcome.ok) {
         await sendAndRecord(
           conversationId,
           clientWaNumber,
-          "Your application has been submitted. Our recruitment team will review it and be in touch soon. Thank you for applying to Assisted Lives."
+          `That's it${firstName ? `, ${firstName}` : ""} — your application is in! 🎉 Our recruitment team will look it over and get in touch soon. Thanks for applying to Assisted Lives.`
         );
         await execute(
           `UPDATE "Conversation" SET "leadStatus" = 'CONVERTED' WHERE "id" = $1`,
           [conversationId]
         );
-      } else {
-        console.warn(`[intake] Auto-submit failed for ${clientWaNumber}: ${outcome.message}`);
-        await sendAndRecord(conversationId, clientWaNumber, outcome.applicantMessage);
+        return;
+      }
 
-        // A backend rejection needs a person to look at it; a merely incomplete
-        // form does not — the bot just keeps asking.
-        if (outcome.reason === "rejected" || outcome.reason === "duplicate") {
-          await flagForHuman(
-            conversationId,
-            clientWaNumber,
-            conversation.clientName,
-            `Submission failed: ${outcome.message}`,
-            !!conversation.assignedToId
-          );
-        }
+      console.warn(`[intake] Auto-submit failed for ${clientWaNumber}: ${outcome.message}`);
+
+      // A detail the applicant can fix (our check, or Care360 rejecting specific
+      // fields) → clear just those fields and ask again. No human needed.
+      const fixable = fixableFields(outcome);
+      if (fixable.length > 0) {
+        await clearProfileFields(clientWaNumber, fixable);
+        await sendAndRecord(
+          conversationId,
+          clientWaNumber,
+          `Sorry${firstName ? ` ${firstName}` : ""}, one quick thing before I can send it. ${fixMessage(outcome, fixable)}`
+        );
+        return;
+      }
+
+      await sendAndRecord(conversationId, clientWaNumber, outcome.applicantMessage);
+
+      // Anything else (duplicate, Care360 down, unknown rejection) needs a person.
+      if (outcome.reason === "rejected" || outcome.reason === "duplicate") {
+        await flagForHuman(
+          conversationId,
+          clientWaNumber,
+          conversation.clientName,
+          `Submission failed: ${outcome.message}`,
+          !!conversation.assignedToId
+        );
       }
       return;
     }

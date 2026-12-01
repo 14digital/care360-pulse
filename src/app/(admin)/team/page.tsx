@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@/lib/dates";
 import { useState, useEffect, useCallback } from "react";
 import { Plus, RotateCw, UserCheck, UserX, KeyRound, Copy, Check, Trash2 } from "lucide-react";
 
@@ -185,7 +186,7 @@ export default function TeamPage() {
                   </td>
                   <td>{u._count.assignedConversations}</td>
                   <td style={{ color: "var(--text-muted)", fontSize: 13 }}>
-                    {u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "Never"}
+                    {u.lastLoginAt ? formatDateTime(u.lastLoginAt) : "Never"}
                   </td>
                   <td>
                     <div style={{ display: "flex", gap: 6 }}>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { InboxIcon, UserRound, UserCheck, RefreshCw, Clock } from "lucide-react";
 import { Avatar, EmptyState, PageHeader, formatPhone, timeAgo } from "@/components/admin/ui";
 
@@ -116,6 +117,9 @@ export default function QueuePage() {
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12, color: "var(--text-muted)", whiteSpace: "nowrap" }}>
                     <Clock size={12} /> {timeAgo(conv.updatedAt)}
                   </span>
+                  <Link href={`/conversations/${conv.id}`} className="btn btn-sm btn-secondary" title="Open conversation">
+                    Open
+                  </Link>
                 </div>
 
                 {conv.needsHumanAt && (

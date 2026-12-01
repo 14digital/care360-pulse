@@ -85,6 +85,41 @@ export async function getProfile(waNumber: string): Promise<ApplicantProfileSnap
  * Merge extracted updates into the stored form. `formComplete` is decided here,
  * from the data itself — never from the model's own claim.
  */
+/**
+ * Remove fields from a profile so the bot asks for them again — used when a stored
+ * value turns out to be invalid (our check or Care360's). No-op once submitted.
+ */
+export async function clearProfileFields(
+  waNumber: string,
+  fields: string[]
+): Promise<ApplicantProfileSnapshot> {
+  const profile = await getOrCreateProfile(waNumber);
+  if (isLocked(profile) || fields.length === 0) return profile;
+
+  const remaining = { ...profile.formData } as Record<string, unknown>;
+  for (const f of fields) delete remaining[f];
+
+  const updated = await queryOne<ProfileRow>(
+    `UPDATE "ApplicantProfile"
+     SET "formData" = $2::jsonb,
+         "formComplete" = $3,
+         "niNumberNorm" = CASE WHEN $4 THEN NULL ELSE "niNumberNorm" END,
+         "emailNorm" = CASE WHEN $5 THEN NULL ELSE "emailNorm" END
+     WHERE "waNumber" = $1
+     RETURNING "id", "waNumber", "formData", "formComplete", "care360ApplicantId", "care360SubmittedAt", "submitInFlightAt", "lastSubmitError"`,
+    [
+      waNumber,
+      JSON.stringify(remaining),
+      allRequiredFilled(remaining as ApplicantFormData),
+      fields.includes("niNumber"),
+      fields.includes("carerEmail"),
+    ]
+  );
+
+  if (!updated) throw new Error("Failed to update applicant profile");
+  return toSnapshot(updated);
+}
+
 export async function mergeProfileUpdates(
   waNumber: string,
   updates: Partial<ApplicantFormData> | undefined | null

@@ -143,6 +143,17 @@ export async function submitApplicantForNumber(waNumber: string): Promise<Submit
   }
 
   await markSubmitted(waNumber, result.applicantId);
+  // The application is in, so the chat's job is done: close it (it reopens by
+  // itself if the applicant writes again — see the WhatsApp webhook) and clear a
+  // "needs a human" flag left by an earlier failed attempt.
+  await execute(
+    `UPDATE "Conversation"
+        SET "status" = 'CLOSED',
+            "needsHumanAt" = CASE WHEN "needsHumanReason" LIKE 'Submission failed:%' THEN NULL ELSE "needsHumanAt" END,
+            "needsHumanReason" = CASE WHEN "needsHumanReason" LIKE 'Submission failed:%' THEN NULL ELSE "needsHumanReason" END
+      WHERE "clientWaNumber" = $1 AND "status" <> 'CLOSED'`,
+    [waNumber]
+  );
   await notifyAdmins(waNumber, result.applicantId);
 
   return { ok: true, applicantId: result.applicantId, message: result.message };

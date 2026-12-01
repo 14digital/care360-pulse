@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { Search, Bot, RefreshCw, MessageSquare, UserCheck, UserRound } from "lucide-react";
 import { Avatar, EmptyState, PageHeader, StatusPill, formatPhone, timeAgo } from "@/components/admin/ui";
 
@@ -76,6 +77,7 @@ export default function ConversationsPage() {
   const [usersError, setUsersError] = useState<string | null>(null);
   const [assigning, setAssigning] = useState<string | null>(null);
   const hasLoaded = useRef(false);
+  const router = useRouter();
 
   // Debounce so we don't hit the API on every keystroke.
   useEffect(() => {
@@ -211,7 +213,16 @@ export default function ConversationsPage() {
               ) : conversations.map((conv, i) => {
                 const last = conv.messages?.[0];
                 return (
-                  <tr key={conv.id} style={{ animationDelay: `${Math.min(i, 10) * 0.03}s` }}>
+                  <tr
+                    key={conv.id}
+                    style={{ animationDelay: `${Math.min(i, 10) * 0.03}s`, cursor: "pointer" }}
+                    title="Open conversation"
+                    onClick={(e) => {
+                      // The owner dropdown lives in the row — don't navigate when using it.
+                      if ((e.target as HTMLElement).closest("select, option, a, button")) return;
+                      router.push(`/conversations/${conv.id}`);
+                    }}
+                  >
                     <td style={{ minWidth: 260 }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                         <Avatar name={conv.clientName} seed={conv.clientWaNumber} />

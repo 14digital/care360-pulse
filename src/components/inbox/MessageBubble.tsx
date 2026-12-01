@@ -11,7 +11,7 @@ interface Message {
   templateParams?: Record<string, unknown> | null;
 }
 
-export function MessageBubble({ message }: { message: Message }) {
+export function MessageBubble({ message, agentLabel = "You" }: { message: Message; agentLabel?: string }) {
   const time = new Date(message.createdAt).toLocaleTimeString("en-US", {
     hour: "2-digit", minute: "2-digit", hour12: true,
   });
@@ -91,7 +91,7 @@ export function MessageBubble({ message }: { message: Message }) {
         <User size={15} />
       </div>
       <div style={{ maxWidth: "68%" }}>
-        <div className="bubble-author">You</div>
+        <div className="bubble-author">{agentLabel}</div>
         <div className="bubble bubble-agent">
           {cvs ? (
             <>

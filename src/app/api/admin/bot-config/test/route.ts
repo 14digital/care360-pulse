@@ -39,6 +39,25 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ...reply, form_updates: extracted });
   } catch (err) {
     console.error("Bot test error:", err);
-    return NextResponse.json({ error: "AI call failed. Check GEMINI_API_KEY and model name." }, { status: 500 });
+    return NextResponse.json({ error: describeAiError(err) }, { status: 500 });
   }
+}
+
+/** Turn a Gemini SDK error into something an admin can act on. */
+function describeAiError(err: unknown): string {
+  const status = (err as { status?: number })?.status;
+  const text = err instanceof Error ? err.message : String(err);
+  if (status === 402 || /prepayment credits are depleted|billing/i.test(text)) {
+    return "Gemini has no credit left, so the bot can't reply (on WhatsApp too). Top up billing in Google AI Studio: ai.studio/projects.";
+  }
+  if (status === 429 || /RESOURCE_EXHAUSTED|quota/i.test(text)) {
+    return "Gemini rate limit or quota reached. Wait a minute and try again, or raise the quota in Google AI Studio.";
+  }
+  if (status === 401 || status === 403 || /API key/i.test(text)) {
+    return "Gemini rejected the API key. Check GEMINI_API_KEY in the server settings.";
+  }
+  if (status === 404 || /not found|model/i.test(text)) {
+    return "Gemini doesn't recognise the selected model. Pick another model and try again.";
+  }
+  return "The AI call failed. See the server log for details.";
 }

@@ -1,602 +1,248 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Detail, LEGAL, LegalPage, Section } from "@/components/legal/LegalPage";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — The Helpers Oman",
-  description:
-    "Privacy Policy for The Helpers Oman. Learn how we collect, use, and protect your personal information when you contact us via WhatsApp or our website.",
+  title: `Privacy Policy — ${LEGAL.brand}`,
+  description: `How ${LEGAL.brand} collects, uses and protects your personal information when you apply for a care job with us on WhatsApp.`,
 };
 
 export default function PrivacyPolicyPage() {
   return (
-    <div style={styles.wrapper}>
-      <div style={styles.container}>
-        {/* Header */}
-        <header style={styles.header}>
-          <div style={styles.logoMark}>TH</div>
-          <h1 style={styles.title}>Privacy Policy</h1>
-          <p style={styles.subtitle}>The Helpers Oman — Manpower Services</p>
-          <p style={styles.effectiveDate}>
-            <strong>Effective Date:</strong> 15 June 2026 &nbsp;|&nbsp;
-            <strong>Last Updated:</strong> 15 June 2026
+    <LegalPage
+      title="Privacy Policy"
+      intro={
+        <>
+          How {LEGAL.brand} collects, uses and protects your personal information when you contact us or
+          apply for a care job through WhatsApp.
+        </>
+      }
+    >
+      <Section n={1} title="Who we are">
+        <p>
+          {LEGAL.brand} is a UK home care provider. When you apply for a job with us on WhatsApp, we are the{" "}
+          <strong>data controller</strong> for your personal information. This means we decide how and why it is
+          used, and we are responsible for looking after it under the UK General Data Protection Regulation (UK
+          GDPR) and the Data Protection Act 2018.
+        </p>
+        <div className="legal-card">
+          <p>
+            <strong>Company:</strong> <Detail value={LEGAL.legalName} />
           </p>
-        </header>
-
-        {/* Body */}
-        <main style={styles.body}>
-          {/* 1. Introduction */}
-          <section style={styles.section}>
-            <h2 style={styles.sectionTitle}>1. Introduction</h2>
-            <p style={styles.text}>
-              Welcome to <strong>The Helpers Oman</strong> (&quot;we&quot;,
-              &quot;us&quot;, or &quot;our&quot;). We are a professional
-              manpower and home services company based in Oman, providing
-              reliable household and support staff services across Muscat, Nizwa,
-              and surrounding regions.
-            </p>
-            <p style={styles.text}>
-              This Privacy Policy explains how we collect, use, store, and
-              protect your personal information when you interact with us —
-              including through WhatsApp messaging, our website at{" "}
-              <a
-                href="https://thehelpersoman.com"
-                style={styles.link}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                thehelpersoman.com
-              </a>
-              , or any other communication channel.
-            </p>
-            <p style={styles.text}>
-              Our WhatsApp communications are powered by{" "}
-              <strong>Assisted Pulse</strong>, a WhatsApp Business CRM platform
-              operated by <strong>14Digital Limited</strong> (UK), which we use
-              to manage customer conversations.
-            </p>
-          </section>
-
-          {/* 2. Who We Are */}
-          <section style={styles.section}>
-            <h2 style={styles.sectionTitle}>2. Who We Are (Data Controller)</h2>
-            <div style={styles.infoCard}>
-              <p style={styles.text}>
-                <strong>Business Name:</strong> The Helpers Oman
-              </p>
-              <p style={styles.text}>
-                <strong>Business Type:</strong> Manpower &amp; Home Services
-              </p>
-              <p style={styles.text}>
-                <strong>Location:</strong> Muscat &amp; Nizwa, Oman
-              </p>
-              <p style={styles.text}>
-                <strong>Website:</strong>{" "}
-                <a
-                  href="https://thehelpersoman.com"
-                  style={styles.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  https://thehelpersoman.com
-                </a>
-              </p>
-              <p style={styles.text}>
-                <strong>Contact Email:</strong>{" "}
-                <a href="mailto:thehelopersoman@gmail.com" style={styles.link}>
-                  thehelopersoman@gmail.com
-                </a>
-              </p>
-              <p style={styles.text}>
-                <strong>Phone (Muscat):</strong> 9281 1035 / 7676 0110 / 9981 1034
-              </p>
-              <p style={styles.text}>
-                <strong>Phone (Nizwa):</strong> 7676 8110 / 7676 7110
-              </p>
-            </div>
-          </section>
-
-          {/* 3. Information We Collect */}
-          <section style={styles.section}>
-            <h2 style={styles.sectionTitle}>3. Information We Collect</h2>
-            <p style={styles.text}>
-              We may collect the following types of personal information:
-            </p>
-
-            <h3 style={styles.subsectionTitle}>
-              3.1 Information You Provide Directly
-            </h3>
-            <ul style={styles.list}>
-              <li style={styles.listItem}>
-                Full name, phone number, and email address
-              </li>
-              <li style={styles.listItem}>
-                WhatsApp profile name and phone number
-              </li>
-              <li style={styles.listItem}>
-                Messages, enquiries, and attachments sent via WhatsApp or
-                contact forms
-              </li>
-              <li style={styles.listItem}>
-                Service requirements (type of household help needed, location,
-                preferred schedule)
-              </li>
-              <li style={styles.listItem}>
-                Appointment and booking details
-              </li>
-              <li style={styles.listItem}>
-                Payment and billing information (where applicable)
-              </li>
-            </ul>
-
-            <h3 style={styles.subsectionTitle}>
-              3.2 Information Collected Automatically
-            </h3>
-            <ul style={styles.list}>
-              <li style={styles.listItem}>
-                Device type, browser type, and IP address
-              </li>
-              <li style={styles.listItem}>
-                Website usage data (pages visited, time spent)
-              </li>
-              <li style={styles.listItem}>
-                Cookies and similar tracking technologies
-              </li>
-            </ul>
-
-            <h3 style={styles.subsectionTitle}>
-              3.3 Information from Third Parties
-            </h3>
-            <ul style={styles.list}>
-              <li style={styles.listItem}>
-                <strong>WhatsApp Business API (Meta Platforms, Inc.):</strong>{" "}
-                Message content, delivery status, and WhatsApp profile data when
-                you contact us via WhatsApp
-              </li>
-              <li style={styles.listItem}>
-                <strong>Assisted Pulse (14Digital Limited):</strong> Our CRM
-                platform which stores and manages our customer conversations
-              </li>
-              <li style={styles.listItem}>
-                <strong>Google Gemini AI:</strong> Used to assist in processing
-                and responding to customer enquiries
-              </li>
-            </ul>
-          </section>
-
-          {/* 4. How We Use Your Information */}
-          <section style={styles.section}>
-            <h2 style={styles.sectionTitle}>
-              4. How We Use Your Information
-            </h2>
-            <p style={styles.text}>
-              We use your personal information for the following purposes:
-            </p>
-            <ul style={styles.list}>
-              <li style={styles.listItem}>
-                <strong>Responding to Enquiries:</strong> To reply to your
-                messages and questions about our services via WhatsApp, phone,
-                or email
-              </li>
-              <li style={styles.listItem}>
-                <strong>Service Bookings:</strong> To process your service
-                requests, appointments, and bookings
-              </li>
-              <li style={styles.listItem}>
-                <strong>Customer Communication:</strong> To keep you informed
-                about your booking status, service updates, and follow-ups
-              </li>
-              <li style={styles.listItem}>
-                <strong>AI-Assisted Responses:</strong> To use AI technology to
-                provide faster, more accurate responses to your enquiries
-              </li>
-              <li style={styles.listItem}>
-                <strong>Service Improvement:</strong> To understand customer
-                needs and improve our services
-              </li>
-              <li style={styles.listItem}>
-                <strong>Legal Compliance:</strong> To comply with applicable
-                laws and regulations in Oman and internationally
-              </li>
-            </ul>
-          </section>
-
-          {/* 5. WhatsApp Messaging */}
-          <section style={styles.section}>
-            <h2 style={styles.sectionTitle}>5. WhatsApp Messaging</h2>
-            <p style={styles.text}>
-              We use the <strong>WhatsApp Business Cloud API</strong> (operated
-              by Meta Platforms, Inc.) to communicate with customers. Our
-              WhatsApp inbox is managed through{" "}
-              <strong>Assisted Pulse</strong>, a multi-agent CRM platform. When
-              you send us a WhatsApp message:
-            </p>
-            <ul style={styles.list}>
-              <li style={styles.listItem}>
-                Your message is received and stored securely in our CRM system
-              </li>
-              <li style={styles.listItem}>
-                Your WhatsApp name and phone number are saved to help us serve
-                you better
-              </li>
-              <li style={styles.listItem}>
-                Your message may be reviewed by our team members to provide the
-                best response
-              </li>
-              <li style={styles.listItem}>
-                AI technology may assist in drafting responses, but a human team
-                member reviews before sending
-              </li>
-              <li style={styles.listItem}>
-                We will never share your WhatsApp contact details with
-                unauthorised third parties
-              </li>
-              <li style={styles.listItem}>
-                You can opt out of WhatsApp communications at any time by
-                replying &quot;STOP&quot;
-              </li>
-            </ul>
-            <p style={styles.text}>
-              By messaging us on WhatsApp, you consent to receiving replies and
-              follow-up messages from our team through the same channel.
-            </p>
-          </section>
-
-          {/* 6. Data Sharing */}
-          <section style={styles.section}>
-            <h2 style={styles.sectionTitle}>6. Data Sharing</h2>
-            <p style={styles.text}>
-              We do not sell your personal data. We may share your information
-              only with trusted third-party service providers who help us operate
-              our business:
-            </p>
-            <ul style={styles.list}>
-              <li style={styles.listItem}>
-                <strong>14Digital Limited (Assisted Pulse):</strong> Our CRM
-                platform provider — stores and manages customer conversations
-              </li>
-              <li style={styles.listItem}>
-                <strong>Meta Platforms, Inc.:</strong> Required for WhatsApp
-                Business API messaging functionality
-              </li>
-              <li style={styles.listItem}>
-                <strong>Google LLC:</strong> For AI-assisted response processing
-                via Google Gemini
-              </li>
-              <li style={styles.listItem}>
-                <strong>Law enforcement or regulatory authorities:</strong> When
-                required by law or to protect our legal rights
-              </li>
-            </ul>
-            <p style={styles.text}>
-              All third-party providers are bound by data protection obligations
-              and may only use your data for the specified purposes.
-            </p>
-          </section>
-
-          {/* 7. Data Storage & Security */}
-          <section style={styles.section}>
-            <h2 style={styles.sectionTitle}>
-              7. Data Storage &amp; Security
-            </h2>
-            <p style={styles.text}>
-              We take the security of your personal data seriously:
-            </p>
-            <ul style={styles.list}>
-              <li style={styles.listItem}>
-                Customer data is stored in secure, encrypted databases
-              </li>
-              <li style={styles.listItem}>
-                All data transmissions use TLS/SSL encryption
-              </li>
-              <li style={styles.listItem}>
-                Access to personal data is restricted to authorised team members
-                only
-              </li>
-              <li style={styles.listItem}>
-                We regularly review and update our security practices
-              </li>
-            </ul>
-            <p style={styles.text}>
-              Data may be stored on servers in the United Kingdom, European
-              Union, or United States, where our technology providers operate,
-              with appropriate data protection safeguards in place.
-            </p>
-          </section>
-
-          {/* 8. Data Retention */}
-          <section style={styles.section}>
-            <h2 style={styles.sectionTitle}>8. Data Retention</h2>
-            <p style={styles.text}>
-              We retain your personal data for as long as necessary to provide
-              our services. Specifically:
-            </p>
-            <ul style={styles.list}>
-              <li style={styles.listItem}>
-                <strong>WhatsApp conversation data:</strong> Retained for up to
-                24 months
-              </li>
-              <li style={styles.listItem}>
-                <strong>Booking and customer records:</strong> Retained for the
-                duration of the business relationship plus 12 months
-              </li>
-              <li style={styles.listItem}>
-                <strong>Website analytics data:</strong> Retained in anonymised
-                form
-              </li>
-            </ul>
-            <p style={styles.text}>
-              You may request deletion of your data at any time by contacting us
-              at{" "}
-              <a href="mailto:thehelopersoman@gmail.com" style={styles.link}>
-                thehelopersoman@gmail.com
-              </a>
-              .
-            </p>
-          </section>
-
-          {/* 9. Cookies */}
-          <section style={styles.section}>
-            <h2 style={styles.sectionTitle}>9. Cookies</h2>
-            <p style={styles.text}>
-              Our website uses cookies to improve your browsing experience:
-            </p>
-            <ul style={styles.list}>
-              <li style={styles.listItem}>
-                <strong>Essential Cookies:</strong> Required for the website to
-                function properly
-              </li>
-              <li style={styles.listItem}>
-                <strong>Analytics Cookies:</strong> To understand how visitors
-                use our website
-              </li>
-            </ul>
-            <p style={styles.text}>
-              You can disable cookies through your browser settings, though some
-              features of our website may not function correctly as a result.
-            </p>
-          </section>
-
-          {/* 10. Your Rights */}
-          <section style={styles.section}>
-            <h2 style={styles.sectionTitle}>10. Your Rights</h2>
-            <p style={styles.text}>
-              You have the following rights regarding your personal data:
-            </p>
-            <ul style={styles.list}>
-              <li style={styles.listItem}>
-                <strong>Access:</strong> Request a copy of the personal data we
-                hold about you
-              </li>
-              <li style={styles.listItem}>
-                <strong>Correction:</strong> Request correction of inaccurate or
-                incomplete data
-              </li>
-              <li style={styles.listItem}>
-                <strong>Deletion:</strong> Request deletion of your personal
-                data
-              </li>
-              <li style={styles.listItem}>
-                <strong>Opt-out:</strong> Opt out of WhatsApp or other marketing
-                communications at any time
-              </li>
-              <li style={styles.listItem}>
-                <strong>Objection:</strong> Object to the processing of your
-                data in certain circumstances
-              </li>
-            </ul>
-            <p style={styles.text}>
-              To exercise any of these rights, please contact us at{" "}
-              <a href="mailto:thehelopersoman@gmail.com" style={styles.link}>
-                thehelopersoman@gmail.com
-              </a>{" "}
-              or via WhatsApp at{" "}
-              <strong>+968 9281 1035</strong>.
-            </p>
-          </section>
-
-          {/* 11. Children's Privacy */}
-          <section style={styles.section}>
-            <h2 style={styles.sectionTitle}>
-              11. Children&apos;s Privacy
-            </h2>
-            <p style={styles.text}>
-              Our services are intended for adults only. We do not knowingly
-              collect personal data from individuals under the age of 18. If you
-              believe we have inadvertently collected data from a minor, please
-              contact us immediately and we will delete such information.
-            </p>
-          </section>
-
-          {/* 12. Changes to This Policy */}
-          <section style={styles.section}>
-            <h2 style={styles.sectionTitle}>
-              12. Changes to This Policy
-            </h2>
-            <p style={styles.text}>
-              We may update this Privacy Policy from time to time to reflect
-              changes in our practices or legal requirements. Any updates will be
-              posted on this page with a new &quot;Last Updated&quot; date. We
-              encourage you to review this policy periodically.
-            </p>
-          </section>
-
-          {/* 13. Contact Us */}
-          <section style={styles.section}>
-            <h2 style={styles.sectionTitle}>13. Contact Us</h2>
-            <p style={styles.text}>
-              If you have any questions or concerns about this Privacy Policy or
-              how we handle your personal data, please get in touch:
-            </p>
-            <div style={styles.infoCard}>
-              <p style={styles.text}>
-                <strong>The Helpers Oman</strong>
-              </p>
-              <p style={styles.text}>
-                📍 Muscat &amp; Nizwa, Oman
-              </p>
-              <p style={styles.text}>
-                📧{" "}
-                <a href="mailto:thehelopersoman@gmail.com" style={styles.link}>
-                  thehelopersoman@gmail.com
-                </a>
-              </p>
-              <p style={styles.text}>
-                📞 Muscat: 9281 1035 / 7676 0110 / 9981 1034
-              </p>
-              <p style={styles.text}>
-                📞 Nizwa: 7676 8110 / 7676 7110
-              </p>
-              <p style={styles.text}>
-                🌐{" "}
-                <a
-                  href="https://thehelpersoman.com"
-                  style={styles.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  https://thehelpersoman.com
-                </a>
-              </p>
-            </div>
-          </section>
-        </main>
-
-        {/* Footer */}
-        <footer style={styles.footer}>
-          <p style={styles.footerText}>
-            © 2026 The Helpers Oman. All rights reserved. |{" "}
-            <a href="/terms" style={styles.footerLink}>
-              Terms of Service
-            </a>
-            {" "}| WhatsApp CRM powered by{" "}
-            <a
-              href="https://assistedpulse.app"
-              style={styles.footerLink}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Assisted Pulse
-            </a>
+          <p>
+            <strong>Company number:</strong> <Detail value={LEGAL.companyNumber} />
           </p>
-        </footer>
-      </div>
-    </div>
+          <p>
+            <strong>Registered office:</strong> <Detail value={LEGAL.registeredAddress} />
+          </p>
+          <p>
+            <strong>ICO registration:</strong> <Detail value={LEGAL.icoNumber} />
+          </p>
+          <p>
+            <strong>Privacy contact:</strong> <Detail value={LEGAL.privacyEmail} />
+          </p>
+        </div>
+      </Section>
+
+      <Section n={2} title="What information we collect">
+        <p>When you apply through WhatsApp, we collect the information you choose to give us, including:</p>
+        <ul>
+          <li>
+            <strong>Identity and contact details:</strong> your name, title, date of birth, gender, WhatsApp number,
+            mobile number, email address and home address.
+          </li>
+          <li>
+            <strong>Application details:</strong> the role and branch you are applying for, your availability and
+            start date, your employment history, education and training, languages, whether you can drive and have
+            access to a vehicle, and why you would like to work in care.
+          </li>
+          <li>
+            <strong>Right to work and identification:</strong> your National Insurance number, nationality and
+            whether you are eligible to work in the UK.
+          </li>
+          <li>
+            <strong>Criminal record declaration:</strong> whether you have any criminal convictions and, if so, the
+            details you provide. Care roles require this by law.
+          </li>
+          <li>
+            <strong>Equal opportunities information (optional):</strong> your ethnic group and religion.
+          </li>
+          <li>
+            <strong>Messages and files:</strong> the messages, voice notes, photos and documents you send us on
+            WhatsApp, and message details such as the time they were sent and delivered.
+          </li>
+        </ul>
+        <p>
+          Your ethnicity, religion and any criminal record information are especially sensitive. We only collect
+          them because recruitment for regulated care work needs them, and we protect them with extra care.
+        </p>
+      </Section>
+
+      <Section n={3} title="How our WhatsApp assistant works">
+        <p>
+          When you message us, an automated assistant replies first. It uses artificial intelligence (AI) to read
+          your messages, ask the questions needed for your application and fill in the form for you. You can ask to
+          speak to a person at any time.
+        </p>
+        <p>
+          The assistant <strong>does not decide whether you get a job</strong>. Every application is reviewed by a
+          member of our recruitment team, who makes the decision.
+        </p>
+      </Section>
+
+      <Section n={4} title="How we use your information and our legal basis">
+        <table className="legal-table">
+          <thead>
+            <tr>
+              <th>What we do</th>
+              <th>Legal basis</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Collect and process your job application, and contact you about it</td>
+              <td>Taking steps at your request before entering into a contract with you</td>
+            </tr>
+            <tr>
+              <td>Check your right to work in the UK</td>
+              <td>Legal obligation</td>
+            </tr>
+            <tr>
+              <td>Assess suitability for care work, including your criminal record declaration</td>
+              <td>
+                Legal obligation and employment law, with the safeguarding conditions in Schedule 1 of the Data
+                Protection Act 2018
+              </td>
+            </tr>
+            <tr>
+              <td>Equal opportunities monitoring (ethnicity and religion)</td>
+              <td>
+                Your consent (giving this information is optional) and the equality-monitoring condition in the Data
+                Protection Act 2018
+              </td>
+            </tr>
+            <tr>
+              <td>Run, secure and improve our WhatsApp service</td>
+              <td>Our legitimate interest in running an efficient, secure recruitment process</td>
+            </tr>
+          </tbody>
+        </table>
+      </Section>
+
+      <Section n={5} title="Who we share your information with">
+        <p>We never sell your personal information. We share it only with services that help us run recruitment:</p>
+        <ul>
+          <li>
+            <strong>Care360</strong>, our recruitment and workforce management system, where your application is
+            stored and reviewed.
+          </li>
+          <li>
+            <strong>Meta (WhatsApp)</strong>, which delivers messages between you and us. WhatsApp&apos;s own privacy
+            policy also applies to your use of WhatsApp.
+          </li>
+          <li>
+            <strong>Google (Gemini)</strong>, which provides the AI that powers our assistant.
+          </li>
+          <li>
+            <strong>OpenAI</strong>, which we use to transcribe voice notes and read photos or documents you send.
+          </li>
+          <li>
+            <strong>Supabase</strong> and our other hosting providers, which store our data and run our systems
+            securely.
+          </li>
+        </ul>
+        <p>
+          These providers act on our instructions and must keep your information secure. We may also share
+          information where the law requires it, for example with regulators or for criminal record checks.
+        </p>
+      </Section>
+
+      <Section n={6} title="International transfers">
+        <p>
+          Some of our providers store or process data outside the UK, including in the United States. When this
+          happens we make sure appropriate safeguards are in place, such as the UK International Data Transfer
+          Agreement, the UK–US Data Bridge or equivalent contractual protections.
+        </p>
+      </Section>
+
+      <Section n={7} title="How long we keep your information">
+        <ul>
+          <li>
+            <strong>If you are offered a job</strong>, your application becomes part of your employment record and
+            is kept in line with our employee records policy.
+          </li>
+          <li>
+            <strong>If you are not successful, or you stop your application</strong>, we keep your application and
+            messages for up to 12 months after the recruitment decision, so we can respond to any questions or
+            claims, and then delete them.
+          </li>
+        </ul>
+        <p>You can ask us to delete your information sooner — see “Your rights” below.</p>
+      </Section>
+
+      <Section n={8} title="How we keep your information safe">
+        <p>
+          We use encryption in transit, access controls and secure hosting to protect your information. Only staff
+          who need your information for recruitment can see it, and each recruiter can only see the applicants
+          assigned to them.
+        </p>
+      </Section>
+
+      <Section n={9} title="Your rights">
+        <p>Under UK data protection law you have the right to:</p>
+        <ul>
+          <li>ask for a copy of the personal information we hold about you;</li>
+          <li>ask us to correct information that is wrong or incomplete;</li>
+          <li>ask us to delete your information;</li>
+          <li>ask us to restrict or object to how we use your information;</li>
+          <li>withdraw your consent at any time, where we rely on consent;</li>
+          <li>ask for your information in a portable format.</li>
+        </ul>
+        <p>
+          To use any of these rights, message us on WhatsApp or email <Detail value={LEGAL.privacyEmail} />. We will
+          reply within one month.
+        </p>
+      </Section>
+
+      <Section n={10} title="Complaints">
+        <p>
+          If you are unhappy with how we have handled your information, please contact us first so we can try to
+          put it right. You also have the right to complain to the Information Commissioner&apos;s Office (ICO), the
+          UK data protection regulator, at{" "}
+          <a href="https://ico.org.uk/make-a-complaint/" target="_blank" rel="noopener noreferrer">
+            ico.org.uk
+          </a>{" "}
+          or on 0303 123 1113.
+        </p>
+      </Section>
+
+      <Section n={11} title="Age">
+        <p>Our roles are for adults. We do not knowingly accept applications from anyone under 18.</p>
+      </Section>
+
+      <Section n={12} title="Changes to this policy">
+        <p>
+          We may update this policy from time to time. The latest version will always be on this page, with the
+          date it was last updated. Please also read our <Link href="/terms">Terms of Service</Link>.
+        </p>
+      </Section>
+
+      <Section n={13} title="Contact us">
+        <div className="legal-card">
+          <p>
+            <strong>{LEGAL.brand}</strong>
+          </p>
+          <p>
+            <Detail value={LEGAL.registeredAddress} />
+          </p>
+          <p>
+            Email: <Detail value={LEGAL.privacyEmail} />
+          </p>
+          <p>
+            Phone: <Detail value={LEGAL.phone} />
+          </p>
+        </div>
+      </Section>
+    </LegalPage>
   );
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  wrapper: {
-    minHeight: "100vh",
-    background: "linear-gradient(135deg, #2d1b00 0%, #4d3179 50%, #1a0533 100%)",
-    padding: "40px 20px",
-    fontFamily: "'Figtree', 'Inter', system-ui, -apple-system, sans-serif",
-  },
-  container: {
-    maxWidth: "800px",
-    margin: "0 auto",
-    background: "rgba(255, 255, 255, 0.04)",
-    backdropFilter: "blur(20px)",
-    border: "1px solid rgba(255, 255, 255, 0.08)",
-    borderRadius: "24px",
-    overflow: "hidden",
-  },
-  header: {
-    textAlign: "center" as const,
-    padding: "48px 40px 32px",
-    background: "linear-gradient(135deg, rgba(198, 158, 99, 0.15), rgba(77, 49, 121, 0.2))",
-    borderBottom: "1px solid rgba(255, 255, 255, 0.06)",
-  },
-  logoMark: {
-    width: "56px",
-    height: "56px",
-    borderRadius: "16px",
-    background: "linear-gradient(135deg, #C69E63, #4D3179)",
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: "20px",
-    fontSize: "20px",
-    fontWeight: "700",
-    color: "#fff",
-    letterSpacing: "1px",
-  },
-  title: {
-    fontSize: "32px",
-    fontWeight: "700",
-    color: "#fff",
-    margin: "0 0 8px",
-    letterSpacing: "-0.5px",
-  },
-  subtitle: {
-    fontSize: "15px",
-    color: "rgba(255, 255, 255, 0.55)",
-    margin: "0 0 16px",
-    fontWeight: "400",
-  },
-  effectiveDate: {
-    fontSize: "13px",
-    color: "rgba(255, 255, 255, 0.4)",
-    margin: "0",
-  },
-  body: {
-    padding: "32px 40px",
-  },
-  section: {
-    marginBottom: "32px",
-  },
-  sectionTitle: {
-    fontSize: "19px",
-    fontWeight: "600",
-    color: "#e9d5a8",
-    margin: "0 0 14px",
-    paddingBottom: "10px",
-    borderBottom: "1px solid rgba(198, 158, 99, 0.2)",
-  },
-  subsectionTitle: {
-    fontSize: "15px",
-    fontWeight: "600",
-    color: "#c7b08c",
-    margin: "18px 0 10px",
-  },
-  text: {
-    fontSize: "14.5px",
-    lineHeight: "1.75",
-    color: "rgba(255, 255, 255, 0.72)",
-    margin: "0 0 10px",
-  },
-  link: {
-    color: "#C69E63",
-    textDecoration: "none",
-  },
-  list: {
-    paddingLeft: "20px",
-    margin: "10px 0",
-  },
-  listItem: {
-    fontSize: "14.5px",
-    lineHeight: "1.75",
-    color: "rgba(255, 255, 255, 0.65)",
-    marginBottom: "7px",
-  },
-  infoCard: {
-    background: "rgba(198, 158, 99, 0.06)",
-    border: "1px solid rgba(198, 158, 99, 0.2)",
-    borderRadius: "12px",
-    padding: "20px 24px",
-    marginTop: "10px",
-  },
-  footer: {
-    textAlign: "center" as const,
-    padding: "24px 40px",
-    borderTop: "1px solid rgba(255, 255, 255, 0.06)",
-    background: "rgba(0, 0, 0, 0.2)",
-  },
-  footerText: {
-    fontSize: "13px",
-    color: "rgba(255, 255, 255, 0.35)",
-    margin: "0",
-  },
-  footerLink: {
-    color: "#C69E63",
-    textDecoration: "none",
-  },
-};

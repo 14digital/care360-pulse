@@ -261,7 +261,7 @@ export default function BotConfigPage() {
           <textarea
             value={testMessage}
             onChange={e => setTestMessage(e.target.value)}
-            placeholder="e.g. السلام عليكم، أحتاج عاملة منزلية مقيمة في مسقط"
+            placeholder="e.g. Hi, I saw your care worker job in Birmingham. How do I apply?"
             rows={4}
             style={{
               width: "100%", resize: "none",

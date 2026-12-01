@@ -40,12 +40,15 @@ function findDirectMatch(
 function closeOptions(input: string, options: { name: string }[]): string[] {
   const words = normalize(input).split(" ").filter((w) => w.length > 2);
   if (words.length === 0) return [];
-  return options
-    .filter((o) => {
-      const name = normalize(o.name);
-      return words.some((w) => name.split(" ").includes(w));
-    })
-    .map((o) => o.name);
+  // Score by how many of the answer's words each option contains, and keep only
+  // the best-scoring ones — "Asian British" should list the Asian groups, not
+  // every option that happens to contain "British".
+  const scored = options.map((o) => {
+    const nameWords = normalize(o.name).split(" ");
+    return { name: o.name, score: words.filter((w) => nameWords.includes(w)).length };
+  });
+  const best = Math.max(0, ...scored.map((s) => s.score));
+  return best === 0 ? [] : scored.filter((s) => s.score === best).map((s) => s.name);
 }
 
 async function matchWithAI(

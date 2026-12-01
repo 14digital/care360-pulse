@@ -271,7 +271,8 @@ export function clearDeadConditionals(data: ApplicantFormData): ApplicantFormDat
 // ---------------------------------------------------------------------------
 
 export function normaliseNi(raw: string): string {
-  return raw.replace(/\s+/g, "").toUpperCase();
+  // Applicants type "QQ 12 34 56 C" or "qq-123456-c"; Care360 wants "QQ123456C".
+  return raw.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
 }
 
 export function normalisePostcode(raw: string): string {
@@ -332,7 +333,7 @@ export function validateField(
 
     case "carerDOB": {
       const age = ageOn(s);
-      if (age === null) return "Please provide a valid date of birth (YYYY-MM-DD).";
+      if (age === null) return "Please provide a valid date of birth, like 25/04/1995.";
       if (age < 18) return "You must be at least 18 years old to apply.";
       if (age > 100) return "Please double-check your date of birth.";
       return null;
@@ -340,16 +341,19 @@ export function validateField(
 
     case "canStart": {
       if (!ISO_DATE_RE.test(s) || isNaN(new Date(`${s}T00:00:00Z`).getTime())) {
-        return "Please provide a valid start date (YYYY-MM-DD).";
+        return "Please provide a valid start date, like 08/12/2026.";
       }
       return null;
     }
 
     case "niNumber": {
+      // Care360's NiNumberRule needs letters AND numbers only; a real UK NI number
+      // is always 2 letters, 6 digits, 1 letter (e.g. QQ123456C). Checking the full
+      // shape here catches typos while chatting instead of at submission.
       const ni = normaliseNi(s);
-      return ni.length >= 8 && ni.length <= 10
+      return /^[A-Z]{2}\d{6}[A-Z]$/.test(ni)
         ? null
-        : "Please check your National Insurance number.";
+        : "That National Insurance number doesn't look quite right. It's 2 letters, 6 numbers and then a letter, like QQ 12 34 56 C.";
     }
 
     case "carerEmail":

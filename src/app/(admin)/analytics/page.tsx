@@ -1,5 +1,6 @@
 import { query, queryOne } from "@/lib/db";
 import { BarChart3, TrendingUp, MessageSquare, Users } from "lucide-react";
+import { formatDate } from "@/lib/dates";
 
 async function getAnalyticsData() {
   const [
@@ -181,7 +182,7 @@ export default async function AnalyticsPage() {
                   {c.aiEnabled ? "On" : "Off"}
                 </td>
                 <td style={{ padding: "10px 16px", color: "var(--text-muted)", fontSize: 12, whiteSpace: "nowrap" }}>
-                  {new Date(c.createdAt).toLocaleDateString()}
+                  {formatDate(c.createdAt)}
                 </td>
               </tr>
             ))}

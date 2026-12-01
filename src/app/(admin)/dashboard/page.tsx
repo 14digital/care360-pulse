@@ -11,6 +11,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { Avatar, EmptyState, StatusPill, formatPhone, timeAgo } from "@/components/admin/ui";
+import { formatDayAndDate } from "@/lib/dates";
 
 function greeting() {
   const h = new Date().getHours();
@@ -104,11 +105,7 @@ export default async function DashboardPage() {
   ];
 
   const firstName = (session?.user?.name || "Admin").split(" ")[0];
-  const today = new Date().toLocaleDateString(undefined, {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  });
+  const today = formatDayAndDate();
 
   return (
     <div>

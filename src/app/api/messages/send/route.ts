@@ -42,11 +42,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Check access: sales person can only send to their assigned conversations
-    if (
-      session.user.role === "SALES_PERSON" &&
-      conversation.assignedToId !== session.user.id
-    ) {
+    // Only the person the chat is assigned to may reply. Admins can open and read
+    // any conversation, but replying stays with its owner.
+    if (session.user.role !== "SALES_PERSON") {
+      return NextResponse.json(
+        { error: "Admins can view conversations but cannot reply. Assign it to someone to reply." },
+        { status: 403 }
+      );
+    }
+    if (conversation.assignedToId !== session.user.id) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
